@@ -1,6 +1,5 @@
 import { NavLink } from "react-router-dom";
 import {
-  FaAmbulance,
   FaFileAlt,
   FaHome,
   FaLayerGroup,
@@ -16,12 +15,11 @@ type SidebarProps = {
 
 const navItems = [
   { key: "dashboard", label: "Tổng quan", path: "/admin", icon: FaTachometerAlt, end: true },
-  { key: "coordinate-rescue", label: "Điều phối cứu hộ", path: "/admin/coordinate-rescue", icon: FaAmbulance },
   { key: "social-feeds", label: "Tin mạng xã hội", path: "/admin/social-feeds", icon: FaRss },
   { key: "zones", label: "Quản lý khu vực", path: "/admin/zones", icon: FaLayerGroup },
   { key: "strategic-points", label: "Điểm chiến lược", path: "/admin/strategic-points", icon: FaMapMarkedAlt },
   { key: "users", label: "Quản lý người dùng", path: "/admin/users", icon: FaUsers },
-  { key: "reports", label: "Báo cáo cứu hộ", path: "/admin/reports", icon: FaFileAlt },
+  { key: "reports", label: "Yêu cầu cứu hộ SOS", path: "/admin/reports", icon: FaFileAlt },
   { key: "home", label: "Về trang chủ", path: "/", icon: FaHome },
 ];
 

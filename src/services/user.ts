@@ -25,6 +25,9 @@ export const getAllUsersPage = async (
   if (filter.keyword && filter.keyword.trim().length > 0) {
     params.keyword = filter.keyword.trim();
   }
+  if (filter.role) {
+    params.role = filter.role;
+  }
   if (filter.currentRoleInTeam) {
     params.currentRoleInTeam = filter.currentRoleInTeam;
   }

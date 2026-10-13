@@ -27,6 +27,7 @@ export interface UserListResponse {
 
 export interface UserFilterRequest {
   keyword?: string;
+  role?: UserSystemRole;
   currentRoleInTeam?: RoleInTeam;
   teamId?: string;
   verifiedStatus?: VerifiedStatus;

@@ -44,6 +44,7 @@ export default function Users() {
   // Filters state matching UserFilterRequest
   const [filter, setFilter] = useState<UserFilterRequest>({
     keyword: "",
+    role: undefined,
     currentRoleInTeam: undefined,
     verifiedStatus: undefined,
     isValidated: undefined,
@@ -78,6 +79,7 @@ export default function Users() {
   const handleResetFilter = () => {
     setFilter({
       keyword: "",
+      role: undefined,
       currentRoleInTeam: undefined,
       verifiedStatus: undefined,
       isValidated: undefined,
@@ -248,6 +250,7 @@ export default function Users() {
 
   const hasFilterActive = Boolean(
     filter.keyword ||
+      filter.role ||
       filter.currentRoleInTeam ||
       filter.verifiedStatus ||
       filter.isValidated !== undefined
@@ -294,8 +297,8 @@ export default function Users() {
               </label>
               <div className="relative">
                 <FaSearch
-                  size={12}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={12}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input
                   type="text"
@@ -310,23 +313,42 @@ export default function Users() {
               </div>
             </div>
 
-            {/* Filter: currentRoleInTeam */}
+            {/* Filter: role & currentRoleInTeam */}
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Vai trò trong đội
+                Vai trò
               </label>
               <select
-                value={filter.currentRoleInTeam || ""}
+                value={filter.role === "CITIZEN" ? "CITIZEN" : (filter.currentRoleInTeam || "")}
                 onChange={(e) => {
-                  const val = (e.target.value as RoleInTeam) || undefined;
-                  setFilter((prev) => ({ ...prev, currentRoleInTeam: val }));
+                  const val = e.target.value;
+                  if (val === "CITIZEN") {
+                    setFilter((prev) => ({
+                      ...prev,
+                      role: "CITIZEN",
+                      currentRoleInTeam: undefined,
+                    }));
+                  } else if (val) {
+                    setFilter((prev) => ({
+                      ...prev,
+                      role: undefined,
+                      currentRoleInTeam: val as RoleInTeam,
+                    }));
+                  } else {
+                    setFilter((prev) => ({
+                      ...prev,
+                      role: undefined,
+                      currentRoleInTeam: undefined,
+                    }));
+                  }
                   setPage(0);
                 }}
                 className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
               >
                 <option value="">Tất cả vai trò</option>
-                <option value="LEADER">Đội trưởng (LEADER)</option>
+                <option value="CITIZEN">Người dân (CITIZEN)</option>
                 <option value="RESCUER">Cứu hộ viên (RESCUER)</option>
+                <option value="LEADER">Đội trưởng (LEADER)</option>
                 <option value="COORDINATOR">Điều phối viên (COORDINATOR)</option>
                 <option value="ADMIN">Quản trị viên (ADMIN)</option>
               </select>

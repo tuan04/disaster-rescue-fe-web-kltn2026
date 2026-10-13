@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import L from "leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
-import { useEffect } from "react";
 import { FaAmbulance, FaPhoneAlt } from "react-icons/fa";
+import { MapContainer, Marker, Popup, useMap } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
+import GoongMapLayer from "./GoongMapLayer";
+import { GOONG_MAP_STYLES } from "@/contants/mapConfig";
 
 import PointDetail from "@/components/ui/map/PointDetail";
 import {
@@ -209,6 +211,8 @@ export default function LeafletRescueMap({
   detailLoading = false,
   detailError = null,
 }: RescueMapProps) {
+  const [mapStyleKey, setMapStyleKey] = useState<keyof typeof GOONG_MAP_STYLES>("web");
+
   const renderPointMarker = (point: RescueMapProps["points"][number]) => {
     const pointDetail =
       selectedPointDetail?.id === point.id ? selectedPointDetail : null;
@@ -239,13 +243,44 @@ export default function LeafletRescueMap({
       zoomControl={false}
       center={center}
       zoom={zoom}
+      maxZoom={20}
       scrollWheelZoom={true}
       style={{ height: "100%", width: "100%" }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <GoongMapLayer styleUrl={GOONG_MAP_STYLES[mapStyleKey]} />
+
+      {/* Bộ chuyển đổi kiểu bản đồ Goong (Bản đồ / Vệ tinh) */}
+      <div
+        className="leaflet-top leaflet-right !top-3 !right-3 z-[1000] pointer-events-auto"
+        onMouseDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center overflow-hidden rounded-lg border border-slate-200/90 bg-white/95 p-1 shadow-md backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => setMapStyleKey("web")}
+            className={`rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+              mapStyleKey === "web"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            Bản đồ
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapStyleKey("satellite")}
+            className={`rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+              mapStyleKey === "satellite"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            Vệ tinh
+          </button>
+        </div>
+      </div>
 
       {userLocation ? (
         <>

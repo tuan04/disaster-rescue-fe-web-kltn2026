@@ -22,32 +22,12 @@ import {
   createWarehouse,
 } from "@/services/dispatch";
 import type { HazardType, SafePointType } from "@/types/mapPoint";
-
-// ---------- LocationIQ ----------
-interface LocationIQResult {
-  place_id: string;
-  display_name: string;
-  lat: string;
-  lon: string;
-}
-
-const LOCATION_IQ_URL = import.meta.env.VITE_LOCATION_IQ_URL as string | undefined;
-const LOCATION_IQ_KEY = import.meta.env.VITE_LOCATION_IQ_KEY as string | undefined;
-
-// Reverse geocode via LocationIQ
-const reverseGeocode = async (lat: number, lon: number): Promise<string> => {
-  if (!LOCATION_IQ_KEY) return "";
-  try {
-    const res = await fetch(
-      `https://us1.locationiq.com/v1/reverse?key=${LOCATION_IQ_KEY}&lat=${lat}&lon=${lon}&format=json&accept-language=vi`,
-    );
-    if (res.ok) {
-      const data = await res.json();
-      return data.display_name || "";
-    }
-  } catch { /* ignore */ }
-  return "";
-};
+import {
+  getGoongPlaceDetail,
+  reverseGeocodeGoong,
+  searchGoongPlaces,
+} from "@/services/goong";
+import type { GoongPrediction } from "@/types/goong";
 
 // ---------- Props ----------
 interface CreateStrategicPointModalProps {
@@ -94,7 +74,7 @@ export default function CreateStrategicPointModal({
 
   // Address search
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<LocationIQResult[]>([]);
+  const [searchResults, setSearchResults] = useState<GoongPrediction[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -137,9 +117,10 @@ export default function CreateStrategicPointModal({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // LocationIQ autocomplete search
+  // Goong autocomplete search
   const searchAddress = useCallback((q: string) => {
-    if (!LOCATION_IQ_URL || !LOCATION_IQ_KEY || q.trim().length < 3) {
+    const trimmed = q.trim();
+    if (trimmed.length < 2) {
       setSearchResults([]);
       setShowDropdown(false);
       return;
@@ -149,43 +130,61 @@ export default function CreateStrategicPointModal({
     searchTimeoutRef.current = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const url = `${LOCATION_IQ_URL}${LOCATION_IQ_KEY}&q=${encodeURIComponent(q)}&limit=5&countrycodes=vn&accept-language=vi`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data: LocationIQResult[] = await res.json();
-          setSearchResults(data);
-          setShowDropdown(data.length > 0);
-        }
+        const predictions = await searchGoongPlaces(trimmed);
+        setSearchResults(predictions);
+        setShowDropdown(predictions.length > 0);
       } catch {
         setSearchResults([]);
       } finally {
         setIsSearching(false);
       }
-    }, 400);
+    }, 350);
   }, []);
 
-  // Select from autocomplete
-  const handleSelectAddress = (result: LocationIQResult) => {
-    const lat = parseFloat(result.lat);
-    const lng = parseFloat(result.lon);
-    setAddress(result.display_name);
-    setSearchQuery(result.display_name);
-    setLatitude(lat);
-    setLongitude(lng);
-    setMapCenter([lat, lng]);
-    setShowDropdown(false);
+  // Select from Goong autocomplete
+  const handleSelectAddress = async (prediction: GoongPrediction) => {
+    setIsSearching(true);
+    try {
+      const detail = await getGoongPlaceDetail(prediction.place_id);
+      if (detail && detail.geometry?.location) {
+        const lat = detail.geometry.location.lat;
+        const lng = detail.geometry.location.lng;
+        const fullAddress = detail.formatted_address || prediction.description;
+        setAddress(fullAddress);
+        setSearchQuery(fullAddress);
+        setLatitude(lat);
+        setLongitude(lng);
+        setMapCenter([lat, lng]);
+      } else {
+        setAddress(prediction.description);
+        setSearchQuery(prediction.description);
+      }
+    } catch {
+      setAddress(prediction.description);
+      setSearchQuery(prediction.description);
+    } finally {
+      setIsSearching(false);
+      setShowDropdown(false);
+    }
   };
 
-  // Click on map → reverse geocode
+  // Click on map → reverse geocode via Goong
   const handleMapClick = useCallback(async (lat: number, lng: number) => {
     setLatitude(lat);
     setLongitude(lng);
     setMapCenter([lat, lng]);
     setIsReverseGeocoding(true);
-    const resolved = await reverseGeocode(lat, lng);
-    setAddress(resolved);
-    setSearchQuery(resolved);
-    setIsReverseGeocoding(false);
+    try {
+      const resolved = await reverseGeocodeGoong(lat, lng);
+      if (resolved) {
+        setAddress(resolved);
+        setSearchQuery(resolved);
+      }
+    } catch (err) {
+      console.warn("Lỗi phân giải địa chỉ qua Goong:", err);
+    } finally {
+      setIsReverseGeocoding(false);
+    }
   }, []);
 
   // Create mutations
@@ -364,16 +363,25 @@ export default function CreateStrategicPointModal({
             </div>
 
             {showDropdown && searchResults.length > 0 && (
-              <ul className="absolute z-[1000] mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+              <ul className="absolute z-[1000] mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
                 {searchResults.map((r) => (
                   <li key={r.place_id}>
                     <button
                       type="button"
                       onClick={() => handleSelectAddress(r)}
-                      className="flex w-full items-start gap-2 px-3 py-2.5 text-left text-sm transition-colors hover:bg-cyan-50"
+                      className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-cyan-50"
                     >
-                      <FaMapMarkerAlt className="mt-0.5 shrink-0 text-cyan-600" size={12} />
-                      <span className="text-slate-700 line-clamp-2">{r.display_name}</span>
+                      <FaMapMarkerAlt className="mt-1 shrink-0 text-cyan-600" size={13} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-slate-800 line-clamp-1">
+                          {r.structured_formatting?.main_text || r.description}
+                        </div>
+                        {r.structured_formatting?.secondary_text && (
+                          <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                            {r.structured_formatting.secondary_text}
+                          </div>
+                        )}
+                      </div>
                     </button>
                   </li>
                 ))}

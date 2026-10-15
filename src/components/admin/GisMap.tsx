@@ -1,7 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MapContainer,
-  TileLayer,
   Polygon,
   Polyline,
   CircleMarker,
@@ -13,6 +12,8 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import { FaDrawPolygon, FaUndo, FaTrash, FaMapMarkerAlt } from "react-icons/fa";
+import GoongMapLayer from "@/components/map/leaflet/GoongMapLayer";
+import { GOONG_MAP_STYLES } from "@/contants/mapConfig";
 import "leaflet/dist/leaflet.css";
 import type { GeoJsonPolygon } from "@/types/location";
 import type { PointType } from "@/types/mapPoint";
@@ -245,6 +246,8 @@ export default function GisBoundaryMap({
   className = "",
   hideHeader = false,
 }: GisBoundaryMapProps) {
+  const [mapStyleKey, setMapStyleKey] = useState<keyof typeof GOONG_MAP_STYLES>("web");
+
   // Giải quyết danh sách điểm từ points hoặc GeoJsonPolygon
   const resolvedPoints = useMemo<[number, number][]>(() => {
     if (points !== undefined) return points;
@@ -404,13 +407,11 @@ export default function GisBoundaryMap({
           <MapContainer
             center={effectiveCenter}
             zoom={initialZoom}
+            maxZoom={20}
             scrollWheelZoom={true}
             style={{ height: "100%", width: "100%" }}
           >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <GoongMapLayer styleUrl={GOONG_MAP_STYLES[mapStyleKey]} />
 
             <MapController
               positions={resolvedPoints}
@@ -539,6 +540,37 @@ export default function GisBoundaryMap({
               </Marker>
             ))}
           </MapContainer>
+
+          {/* Bộ chọn kiểu bản đồ Goong (Bản đồ / Vệ tinh) */}
+          <div
+            className="absolute top-2 right-2 z-[1000] flex items-center overflow-hidden rounded-md border border-slate-200/90 bg-white/95 p-0.5 shadow-sm backdrop-blur-xs text-xs"
+            onMouseDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setMapStyleKey("web")}
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                mapStyleKey === "web"
+                  ? "bg-cyan-600 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Bản đồ
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapStyleKey("satellite")}
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                mapStyleKey === "satellite"
+                  ? "bg-cyan-600 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Vệ tinh
+            </button>
+          </div>
 
           {/* Coordinate overlay badge khi có pin đơn lẻ */}
           {showCoordinateBadge && pinPosition && (

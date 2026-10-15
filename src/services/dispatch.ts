@@ -17,7 +17,11 @@ import type {
   UpdateWarehouseRequest,
   WarehouseDetailRes,
 } from "@/types/mapPoint";
-import type { ApiResponse } from "@/types/response";
+import type { ApiResponse, PageResponse } from "@/types/response";
+import type {
+  RescueRequestFilterRequest,
+  RescueRequestListResponse,
+} from "@/types/rescueRequest";
 
 type MapPointArrayFilterKey = Exclude<
   keyof MapPointFilterRequest,
@@ -233,6 +237,42 @@ export const getPendingRescueRequests = async (
   const response = await get<ApiResponse<SpringPageResponse<MapPointDetailRes>>>(
     "/v1/map-points/rescue-requests-pending",
     { params }
+  );
+  return response.data;
+};
+
+export const getSosRequests = async (
+  filter: RescueRequestFilterRequest = {},
+  page = 0,
+  size = 10,
+  sort = "createdAt,desc",
+): Promise<PageResponse<RescueRequestListResponse>> => {
+  const params = new URLSearchParams();
+  params.set("page", page.toString());
+  params.set("size", size.toString());
+
+  if (sort) {
+    params.set("sort", sort);
+  }
+  if (filter.emergencyLevel) {
+    params.set("emergencyLevel", filter.emergencyLevel);
+  }
+  if (filter.status) {
+    params.set("status", filter.status);
+  }
+  if (filter.source) {
+    params.set("source", filter.source);
+  }
+  if (filter.locationId) {
+    params.set("locationId", filter.locationId);
+  }
+  if (filter.keyword && filter.keyword.trim()) {
+    params.set("keyword", filter.keyword.trim());
+  }
+
+  const response = await get<ApiResponse<PageResponse<RescueRequestListResponse>>>(
+    "/v1/map-points/sos-requests",
+    { params },
   );
   return response.data;
 };

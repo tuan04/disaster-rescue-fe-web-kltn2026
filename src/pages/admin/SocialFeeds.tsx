@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  FaCheckCircle,
   FaClock,
   FaExclamationTriangle,
   FaExternalLinkAlt,
@@ -9,8 +10,11 @@ import {
   FaMapMarkerAlt,
   FaPhoneAlt,
   FaRedo,
+  FaRobot,
   FaRss,
+  FaSlidersH,
 } from "react-icons/fa";
+import toast from "react-hot-toast";
 
 import {
   AdminButton,
@@ -19,13 +23,18 @@ import {
   type DataTableColumn,
   StatusTag,
 } from "@/components/ui/admin/AdminUi";
+import SocialApprovalPolicyModal from "@/components/admin/SocialApprovalPolicyModal";
 import SocialFeedDetailModal, {
   getEmergencyLevelMeta,
   getPlatformMeta,
   getStatusMeta,
 } from "@/components/admin/SocialFeedDetailModal";
 import { formatDateTime } from "@/helpers/dateHelper";
-import { getSocialFeedsPage } from "@/services/socialFeed";
+import {
+  approveSocialFeed,
+  getSocialApprovalPolicy,
+  getSocialFeedsPage,
+} from "@/services/socialFeed";
 import type {
   FeedStatus,
   SocialRawFeed,
@@ -50,7 +59,45 @@ export default function SocialFeeds() {
   // Detail Modal state
   const [selectedFeed, setSelectedFeed] = useState<SocialRawFeed | null>(null);
 
-  // Query API
+  // Policy Modal state
+  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
+
+  // Approving state
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+
+  // Query Approval Policy
+  const {
+    data: policy,
+    isLoading: isPolicyLoading,
+    refetch: refetchPolicy,
+  } = useQuery({
+    queryKey: ["social-approval-policy"],
+    queryFn: getSocialApprovalPolicy,
+  });
+
+  // Handle manual approval
+  const handleApproveFeed = async (feedId: string) => {
+    try {
+      setApprovingId(feedId);
+      const approved = await approveSocialFeed(feedId);
+      toast.success("Phê duyệt bài đăng mạng xã hội thành công!");
+      refetch();
+      if (selectedFeed && selectedFeed.id === feedId) {
+        setSelectedFeed(approved);
+      }
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Có lỗi xảy ra khi phê duyệt bài đăng!";
+      toast.error(msg);
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+
+  // Query Feeds API
   const {
     data: pageData,
     isLoading,
@@ -240,19 +287,42 @@ export default function SocialFeeds() {
     {
       key: "actions",
       title: "Hành động",
-      className: "w-24 text-right",
-      render: (record) => (
-        <div className="flex items-center justify-end">
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEye size={13} />}
-            onClick={() => setSelectedFeed(record)}
-          >
-            Chi tiết
-          </AdminButton>
-        </div>
-      ),
+      className: "w-36 text-right",
+      render: (record) => {
+        const isApproving = approvingId === record.id;
+        const isPending = record.status === "PENDING";
+        return (
+          <div className="flex items-center justify-end gap-2">
+            <AdminButton
+              variant="link"
+              size="sm"
+              icon={<FaEye size={13} />}
+              onClick={() => setSelectedFeed(record)}
+            >
+              Chi tiết
+            </AdminButton>
+
+            {isPending && (
+              <AdminButton
+                variant="link"
+                size="sm"
+                className="text-emerald-600 hover:text-emerald-700 font-semibold"
+                icon={
+                  isApproving ? (
+                    <FaRedo className="animate-spin" size={12} />
+                  ) : (
+                    <FaCheckCircle size={12} />
+                  )
+                }
+                disabled={isApproving}
+                onClick={() => handleApproveFeed(record.id)}
+              >
+                {isApproving ? "Đang duyệt..." : "Duyệt"}
+              </AdminButton>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -273,10 +343,86 @@ export default function SocialFeeds() {
           <AdminButton
             variant="outline"
             size="sm"
-            icon={<FaRedo className={isFetching ? "animate-spin" : ""} size={12} />}
-            onClick={() => refetch()}
+            icon={
+              <FaRedo
+                className={isFetching || isPolicyLoading ? "animate-spin" : ""}
+                size={12}
+              />
+            }
+            onClick={() => {
+              refetch();
+              refetchPolicy();
+            }}
           >
             Làm mới
+          </AdminButton>
+
+          <AdminButton
+            variant="primary"
+            size="sm"
+            icon={<FaSlidersH size={12} />}
+            onClick={() => setIsPolicyModalOpen(true)}
+          >
+            Cấu hình tự phê duyệt
+          </AdminButton>
+        </div>
+      </div>
+
+      {/* Policy Overview Banner */}
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start sm:items-center gap-3">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+              policy?.enabled
+                ? "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200"
+                : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
+            }`}
+          >
+            <FaRobot size={20} />
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Chế độ tự động phê duyệt tin tức
+              </span>
+              {isPolicyLoading ? (
+                <span className="text-xs text-slate-400">Đang tải cấu hình...</span>
+              ) : (
+                <StatusTag tone={policy?.enabled ? "success" : "default"}>
+                  {policy?.enabled ? "ĐANG BẬT" : "ĐANG TẮT"}
+                </StatusTag>
+              )}
+            </div>
+
+            <p className="mt-0.5 text-xs text-slate-500">
+              {policy?.enabled ? (
+                <>
+                  Hệ thống tự động duyệt các bài viết có độ tin cậy AI{" "}
+                  <strong className="text-emerald-700 font-semibold">
+                    ≥ {Math.round((policy.minConfidence ?? 0.9) * 100)}%
+                  </strong>
+                  {policy.enabledSince && (
+                    <span className="text-slate-400 ml-1.5">
+                      (Áp dụng từ {formatDateTime(policy.enabledSince)})
+                    </span>
+                  )}
+                </>
+              ) : (
+                "Tất cả tin MXH thu thập được cần quản trị viên kiểm tra và duyệt thủ công trước khi chuyển sang điều phối."
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+          <AdminButton
+            variant="outline"
+            size="sm"
+            icon={<FaSlidersH size={12} />}
+            onClick={() => setIsPolicyModalOpen(true)}
+          >
+            Thiết lập quy tắc
           </AdminButton>
         </div>
       </div>
@@ -456,7 +602,21 @@ export default function SocialFeeds() {
         open={Boolean(selectedFeed)}
         feed={selectedFeed}
         onClose={() => setSelectedFeed(null)}
+        onApprove={handleApproveFeed}
+        isApproving={selectedFeed ? approvingId === selectedFeed.id : false}
+      />
+
+      {/* Social Approval Policy Modal */}
+      <SocialApprovalPolicyModal
+        open={isPolicyModalOpen}
+        policy={policy ?? null}
+        onClose={() => setIsPolicyModalOpen(false)}
+        onSuccess={() => {
+          refetchPolicy();
+          refetch();
+        }}
       />
     </div>
   );
 }
+

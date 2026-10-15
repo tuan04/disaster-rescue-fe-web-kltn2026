@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  FaCheckCircle,
   FaClock,
   FaCopy,
   FaExclamationTriangle,
@@ -7,6 +8,7 @@ import {
   FaFacebook,
   FaMapMarkerAlt,
   FaPhoneAlt,
+  FaRedo,
   FaRobot,
   FaTiktok,
 } from "react-icons/fa";
@@ -28,7 +30,10 @@ interface SocialFeedDetailModalProps {
   open: boolean;
   feed: SocialRawFeed | null;
   onClose: () => void;
+  onApprove?: (feedId: string) => Promise<void> | void;
+  isApproving?: boolean;
 }
+
 
 export const getPlatformMeta = (platform: SourcePlatform) => {
   switch (platform) {
@@ -129,6 +134,8 @@ export default function SocialFeedDetailModal({
   open,
   feed,
   onClose,
+  onApprove,
+  isApproving = false,
 }: SocialFeedDetailModalProps) {
   const [showRawJson, setShowRawJson] = useState(false);
 
@@ -447,8 +454,33 @@ export default function SocialFeedDetailModal({
         </div>
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-end border-t border-slate-200 pt-4">
-          <AdminButton variant="outline" size="md" onClick={onClose}>
+        <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+          <div>
+            {feed.status === "PENDING" && onApprove && (
+              <AdminButton
+                variant="primary"
+                size="md"
+                icon={
+                  isApproving ? (
+                    <FaRedo className="animate-spin" size={13} />
+                  ) : (
+                    <FaCheckCircle size={13} />
+                  )
+                }
+                disabled={isApproving}
+                onClick={() => onApprove(feed.id)}
+              >
+                {isApproving ? "Đang phê duyệt..." : "Phê duyệt bài đăng"}
+              </AdminButton>
+            )}
+          </div>
+
+          <AdminButton
+            variant="outline"
+            size="md"
+            onClick={onClose}
+            disabled={isApproving}
+          >
             Đóng
           </AdminButton>
         </div>

@@ -63,3 +63,17 @@ export interface PageResponse<T> {
   totalPages: number;
   isLast?: boolean;
 }
+
+export interface SocialApprovalPolicy {
+  id: string;
+  enabled: boolean;
+  minConfidence: number;
+  enabledSince?: string | null;
+  version?: number;
+}
+
+export interface UpdateSocialApprovalPolicyRequest {
+  enabled: boolean;
+  minConfidence: number;
+}
+

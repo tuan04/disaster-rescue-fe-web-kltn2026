@@ -16,6 +16,8 @@ export interface UserListResponse {
   avatarUrl?: string | null;
   role: UserSystemRole;
   cccdNumber?: string | null;
+  address?: string | null;
+  description?: string | null;
   currentRoleInTeam?: RoleInTeam | null;
   teamId?: string | null;
   teamName?: string | null;
@@ -34,3 +36,46 @@ export interface UserFilterRequest {
   isValidated?: boolean;
 }
 
+export type AccountRole =
+  | "CITIZEN"
+  | "RESCUER"
+  | "LEADER"
+  | "COORDINATOR"
+  | "ADMIN";
+
+export type SexEnum = "MALE" | "FEMALE" | "OTHER";
+
+export interface AdminVolunteerProfileRequest {
+  cccdNumber?: string | null;
+  description?: string | null;
+  address?: string | null;
+  verifiedStatus: VerifiedStatus;
+}
+
+export interface AdminUserRequest {
+  phone: string;
+  fullName: string;
+  password?: string;
+  sex: SexEnum;
+  avatarUrl?: string | null;
+  birthDate?: string | null;
+  role: AccountRole;
+  deleted: boolean;
+  validated: boolean;
+  volunteerProfile?: AdminVolunteerProfileRequest | null;
+}
+
+export interface AdminUserResponse {
+  id: string;
+  phone: string;
+  fullName: string;
+  sex: SexEnum;
+  avatarUrl?: string | null;
+  birthDate?: string | null;
+  role: AccountRole;
+  deleted: boolean;
+  validated: boolean;
+  volunteerProfile?: AdminVolunteerProfileRequest | null;
+  createdAt: string;
+  modifiedAt?: string | null;
+}

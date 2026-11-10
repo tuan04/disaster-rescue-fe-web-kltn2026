@@ -3,6 +3,7 @@ import {
   FaCheckCircle,
   FaClock,
   FaCopy,
+  FaEdit,
   FaExclamationTriangle,
   FaExternalLinkAlt,
   FaFacebook,
@@ -11,6 +12,7 @@ import {
   FaRedo,
   FaRobot,
   FaTiktok,
+  FaTimesCircle,
 } from "react-icons/fa";
 import { SiZalo } from "react-icons/si";
 import toast from "react-hot-toast";
@@ -21,7 +23,6 @@ import { formatDateTime } from "@/helpers/dateHelper";
 import type {
   DispatchStatus,
   FeedStatus,
-  PublishState,
   SocialRawFeed,
   SourcePlatform,
 } from "@/types/socialFeed";
@@ -32,6 +33,9 @@ interface SocialFeedDetailModalProps {
   onClose: () => void;
   onApprove?: (feedId: string) => Promise<void> | void;
   isApproving?: boolean;
+  onReject?: (feedId: string) => Promise<void> | void;
+  isRejecting?: boolean;
+  onEdit?: (feed: SocialRawFeed) => void;
 }
 
 
@@ -98,22 +102,6 @@ export const getDispatchStatusMeta = (
   }
 };
 
-export const getPublishStateMeta = (
-  publishState?: PublishState | string | null
-): { label: string; tone: "default" | "warning" | "success" } => {
-  switch (publishState) {
-    case "NONE":
-    case null:
-    case undefined:
-      return { label: "Chưa có sự kiện", tone: "default" };
-    case "PENDING":
-      return { label: "Chờ phát Kafka", tone: "warning" };
-    case "SENT":
-      return { label: "Đã phát Kafka", tone: "success" };
-    default:
-      return { label: String(publishState), tone: "default" };
-  }
-};
 
 export const getEmergencyLevelMeta = (
   level?: string
@@ -136,6 +124,9 @@ export default function SocialFeedDetailModal({
   onClose,
   onApprove,
   isApproving = false,
+  onReject,
+  isRejecting = false,
+  onEdit,
 }: SocialFeedDetailModalProps) {
   const [showRawJson, setShowRawJson] = useState(false);
 
@@ -145,7 +136,6 @@ export default function SocialFeedDetailModal({
   const PlatformIcon = platformMeta.icon;
   const statusMeta = getStatusMeta(feed.status);
   const dispatchMeta = getDispatchStatusMeta(feed.dispatchStatus);
-  const publishMeta = getPublishStateMeta(feed.publishState);
   const extracted = feed.extractedData;
   const emergencyMeta = getEmergencyLevelMeta(extracted?.emergencyLevel);
 
@@ -179,7 +169,6 @@ export default function SocialFeedDetailModal({
               </span>
               <StatusTag tone={statusMeta.tone}>{statusMeta.label}</StatusTag>
               <StatusTag tone={dispatchMeta.tone}>{dispatchMeta.label}</StatusTag>
-              <StatusTag tone={publishMeta.tone}>{publishMeta.label}</StatusTag>
             </div>
 
             {feed.postUrl && (
@@ -250,6 +239,17 @@ export default function SocialFeedDetailModal({
               <h4 className="text-sm font-bold text-slate-800">
                 Kết quả phân tích từ AI
               </h4>
+              {feed.status === "PENDING" && onEdit && (
+                <button
+                  type="button"
+                  onClick={() => onEdit(feed)}
+                  className="ml-2 inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 hover:bg-amber-100"
+                  title="Chỉnh sửa thông tin trích xuất"
+                >
+                  <FaEdit size={10} />
+                  <span>Sửa dữ liệu</span>
+                </button>
+              )}
             </div>
 
             {confidencePercent !== null && (
@@ -404,23 +404,6 @@ export default function SocialFeedDetailModal({
             </div>
 
             <div>
-              <span className="text-xs text-slate-500">Phát sự kiện Outbox (Kafka):</span>
-              <div className="mt-1 flex items-center gap-2">
-                <StatusTag tone={publishMeta.tone}>{publishMeta.label}</StatusTag>
-              </div>
-              {feed.publishedAt && (
-                <p className="mt-1 text-xs text-slate-400">
-                  Đã phát lúc: {formatDateTime(feed.publishedAt)}
-                </p>
-              )}
-              {feed.lastPublishError && (
-                <p className="mt-1 text-xs text-rose-500">
-                  Lỗi phát: {feed.lastPublishError}
-                </p>
-              )}
-            </div>
-
-            <div>
               <span className="text-xs text-slate-500">Thời gian khởi tạo:</span>
               <p className="mt-1 text-xs font-semibold text-slate-700">
                 {formatDateTime(feed.createdAt || feed.receivedAt)}
@@ -454,24 +437,61 @@ export default function SocialFeedDetailModal({
         </div>
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-between border-t border-slate-200 pt-4">
-          <div>
-            {feed.status === "PENDING" && onApprove && (
-              <AdminButton
-                variant="primary"
-                size="md"
-                icon={
-                  isApproving ? (
-                    <FaRedo className="animate-spin" size={13} />
-                  ) : (
-                    <FaCheckCircle size={13} />
-                  )
-                }
-                disabled={isApproving}
-                onClick={() => onApprove(feed.id)}
-              >
-                {isApproving ? "Đang phê duyệt..." : "Phê duyệt bài đăng"}
-              </AdminButton>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {feed.status === "PENDING" && (
+              <>
+                {onApprove && (
+                  <AdminButton
+                    variant="primary"
+                    size="md"
+                    className="bg-emerald-600 hover:bg-emerald-700 font-semibold"
+                    icon={
+                      isApproving ? (
+                        <FaRedo className="animate-spin" size={13} />
+                      ) : (
+                        <FaCheckCircle size={13} />
+                      )
+                    }
+                    disabled={isApproving || isRejecting}
+                    onClick={() => onApprove(feed.id)}
+                  >
+                    {isApproving ? "Đang phê duyệt..." : "Phê duyệt bài đăng"}
+                  </AdminButton>
+                )}
+
+                {onReject && (
+                  <AdminButton
+                    variant="outline"
+                    size="md"
+                    className="border-rose-300 text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-semibold"
+                    icon={
+                      isRejecting ? (
+                        <FaRedo className="animate-spin" size={13} />
+                      ) : (
+                        <FaTimesCircle size={13} />
+                      )
+                    }
+                    disabled={isApproving || isRejecting}
+                    onClick={() => onReject(feed.id)}
+                  >
+                    {isRejecting ? "Đang từ chối..." : "Từ chối bài đăng"}
+                  </AdminButton>
+                )}
+
+                {onEdit && (
+                  <AdminButton
+                    variant="outline"
+                    size="md"
+                    className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                    icon={<FaEdit size={13} />}
+                    disabled={isApproving || isRejecting}
+                    onClick={() => onEdit(feed)}
+                  >
+                    Chỉnh sửa dữ liệu
+                  </AdminButton>
+                )}
+              </>
             )}
           </div>
 
@@ -479,7 +499,7 @@ export default function SocialFeedDetailModal({
             variant="outline"
             size="md"
             onClick={onClose}
-            disabled={isApproving}
+            disabled={isApproving || isRejecting}
           >
             Đóng
           </AdminButton>

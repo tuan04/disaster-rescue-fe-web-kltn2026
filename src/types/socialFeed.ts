@@ -6,6 +6,8 @@ export type DispatchStatus = "NOT_REQUESTED" | "QUEUED" | "CREATED";
 
 export type PublishState = "PENDING" | "SENT" | "NONE";
 
+export type EmergencyLevel = "LOW" | "MEDIUM" | "HIGH";
+
 export interface SocialRawFeedFilterRequest {
   sourcePlatform?: SourcePlatform;
   status?: FeedStatus;
@@ -23,7 +25,7 @@ export interface SocialFeedExtractedData {
   reporterPhone?: string;
   address?: string;
   incidentType?: string;
-  emergencyLevel?: "LOW" | "MEDIUM" | "HIGH" | string;
+  emergencyLevel?: EmergencyLevel | string;
   confidence?: number;
   isEmergency?: boolean;
   latitude?: number | null;
@@ -75,5 +77,16 @@ export interface SocialApprovalPolicy {
 export interface UpdateSocialApprovalPolicyRequest {
   enabled: boolean;
   minConfidence: number;
+}
+
+export interface UpdateSocialFeedRequest {
+  content?: string;
+  reporterPhone?: string;
+  address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  emergencyLevel?: EmergencyLevel | string;
+  incidentType?: string;
+  isEmergency?: boolean;
 }
 

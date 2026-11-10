@@ -6,6 +6,7 @@ import type {
   SocialRawFeed,
   SocialRawFeedFilterRequest,
   UpdateSocialApprovalPolicyRequest,
+  UpdateSocialFeedRequest,
 } from "@/types/socialFeed";
 
 export const getSocialFeedsPage = async (
@@ -61,6 +62,26 @@ export const approveSocialFeed = async (
 ): Promise<SocialRawFeed> => {
   const response = await post<ApiResponse<SocialRawFeed>>(
     `/v1/social-feeds/${feedId}/approve`
+  );
+  return response.data;
+};
+
+export const rejectSocialFeed = async (
+  feedId: string
+): Promise<SocialRawFeed> => {
+  const response = await post<ApiResponse<SocialRawFeed>>(
+    `/v1/social-feeds/${feedId}/reject`
+  );
+  return response.data;
+};
+
+export const updateSocialFeed = async (
+  feedId: string,
+  payload: UpdateSocialFeedRequest
+): Promise<SocialRawFeed> => {
+  const response = await patch<ApiResponse<SocialRawFeed>>(
+    `/v1/social-feeds/${feedId}`,
+    payload
   );
   return response.data;
 };

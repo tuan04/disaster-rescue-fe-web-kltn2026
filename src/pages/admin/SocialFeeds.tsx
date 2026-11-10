@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   FaCheckCircle,
   FaClock,
+  FaEdit,
   FaExclamationTriangle,
   FaExternalLinkAlt,
   FaEye,
@@ -13,6 +14,7 @@ import {
   FaRobot,
   FaRss,
   FaSlidersH,
+  FaTimesCircle,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 
@@ -23,6 +25,7 @@ import {
   type DataTableColumn,
   StatusTag,
 } from "@/components/ui/admin/AdminUi";
+import EditSocialFeedModal from "@/components/admin/EditSocialFeedModal";
 import SocialApprovalPolicyModal from "@/components/admin/SocialApprovalPolicyModal";
 import SocialFeedDetailModal, {
   getEmergencyLevelMeta,
@@ -34,6 +37,7 @@ import {
   approveSocialFeed,
   getSocialApprovalPolicy,
   getSocialFeedsPage,
+  rejectSocialFeed,
 } from "@/services/socialFeed";
 import type {
   FeedStatus,
@@ -65,6 +69,12 @@ export default function SocialFeeds() {
   // Approving state
   const [approvingId, setApprovingId] = useState<string | null>(null);
 
+  // Rejecting state
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+
+  // Edit Modal state
+  const [editingFeed, setEditingFeed] = useState<SocialRawFeed | null>(null);
+
   // Query Approval Policy
   const {
     data: policy,
@@ -85,14 +95,42 @@ export default function SocialFeeds() {
       if (selectedFeed && selectedFeed.id === feedId) {
         setSelectedFeed(approved);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
       const msg =
-        err?.response?.data?.message ||
-        err?.message ||
+        axiosErr?.response?.data?.message ||
+        axiosErr?.message ||
         "Có lỗi xảy ra khi phê duyệt bài đăng!";
       toast.error(msg);
     } finally {
       setApprovingId(null);
+    }
+  };
+
+  // Handle manual rejection
+  const handleRejectFeed = async (feedId: string) => {
+    const confirmed = window.confirm(
+      "Bạn có chắc chắn muốn từ chối bài đăng mạng xã hội này không?"
+    );
+    if (!confirmed) return;
+
+    try {
+      setRejectingId(feedId);
+      const rejected = await rejectSocialFeed(feedId);
+      toast.success("Từ chối bài đăng mạng xã hội thành công!");
+      refetch();
+      if (selectedFeed && selectedFeed.id === feedId) {
+        setSelectedFeed(rejected);
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg =
+        axiosErr?.response?.data?.message ||
+        axiosErr?.message ||
+        "Có lỗi xảy ra khi từ chối bài đăng!";
+      toast.error(msg);
+    } finally {
+      setRejectingId(null);
     }
   };
 
@@ -287,38 +325,71 @@ export default function SocialFeeds() {
     {
       key: "actions",
       title: "Hành động",
-      className: "w-36 text-right",
+      className: "w-56 text-right",
       render: (record) => {
         const isApproving = approvingId === record.id;
+        const isRejecting = rejectingId === record.id;
         const isPending = record.status === "PENDING";
+        const isBusy = isApproving || isRejecting;
+
         return (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-1.5">
             <AdminButton
               variant="link"
               size="sm"
-              icon={<FaEye size={13} />}
+              icon={<FaEye size={12} />}
               onClick={() => setSelectedFeed(record)}
             >
               Chi tiết
             </AdminButton>
 
             {isPending && (
-              <AdminButton
-                variant="link"
-                size="sm"
-                className="text-emerald-600 hover:text-emerald-700 font-semibold"
-                icon={
-                  isApproving ? (
-                    <FaRedo className="animate-spin" size={12} />
-                  ) : (
-                    <FaCheckCircle size={12} />
-                  )
-                }
-                disabled={isApproving}
-                onClick={() => handleApproveFeed(record.id)}
-              >
-                {isApproving ? "Đang duyệt..." : "Duyệt"}
-              </AdminButton>
+              <>
+                <AdminButton
+                  variant="link"
+                  size="sm"
+                  className="text-amber-600 hover:text-amber-700 font-medium"
+                  icon={<FaEdit size={11} />}
+                  disabled={isBusy}
+                  onClick={() => setEditingFeed(record)}
+                >
+                  Sửa
+                </AdminButton>
+
+                <AdminButton
+                  variant="link"
+                  size="sm"
+                  className="text-emerald-600 hover:text-emerald-700 font-semibold"
+                  icon={
+                    isApproving ? (
+                      <FaRedo className="animate-spin" size={11} />
+                    ) : (
+                      <FaCheckCircle size={11} />
+                    )
+                  }
+                  disabled={isBusy}
+                  onClick={() => handleApproveFeed(record.id)}
+                >
+                  {isApproving ? "Duyệt..." : "Duyệt"}
+                </AdminButton>
+
+                <AdminButton
+                  variant="link"
+                  size="sm"
+                  className="text-rose-600 hover:text-rose-700 font-semibold"
+                  icon={
+                    isRejecting ? (
+                      <FaRedo className="animate-spin" size={11} />
+                    ) : (
+                      <FaTimesCircle size={11} />
+                    )
+                  }
+                  disabled={isBusy}
+                  onClick={() => handleRejectFeed(record.id)}
+                >
+                  {isRejecting ? "Từ chối..." : "Từ chối"}
+                </AdminButton>
+              </>
             )}
           </div>
         );
@@ -604,6 +675,22 @@ export default function SocialFeeds() {
         onClose={() => setSelectedFeed(null)}
         onApprove={handleApproveFeed}
         isApproving={selectedFeed ? approvingId === selectedFeed.id : false}
+        onReject={handleRejectFeed}
+        isRejecting={selectedFeed ? rejectingId === selectedFeed.id : false}
+        onEdit={(feed) => setEditingFeed(feed)}
+      />
+
+      {/* Edit Feed Modal */}
+      <EditSocialFeedModal
+        open={Boolean(editingFeed)}
+        feed={editingFeed}
+        onClose={() => setEditingFeed(null)}
+        onSuccess={(updated) => {
+          refetch();
+          if (selectedFeed && selectedFeed.id === updated.id) {
+            setSelectedFeed(updated);
+          }
+        }}
       />
 
       {/* Social Approval Policy Modal */}

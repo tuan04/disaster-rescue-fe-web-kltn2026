@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   FaCheckCircle,
+  FaEdit,
   FaExclamationTriangle,
   FaEye,
   FaFilter,
@@ -9,6 +10,7 @@ import {
   FaPhoneAlt,
   FaRedo,
   FaSearch,
+  FaUserPlus,
   FaUsers,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -24,6 +26,7 @@ import UserDetailModal, {
   getRoleMeta,
   getVerifiedStatusMeta,
 } from "@/components/admin/UserDetailModal";
+import UserFormModal from "@/components/admin/UserFormModal";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { getAllUsersPage, upgradeToRescuerAccept } from "@/services/user";
 import type {
@@ -50,9 +53,11 @@ export default function Users() {
     isValidated: undefined,
   });
 
-  // State for detail modal
+  // State for detail modal and form modal
   const [selectedUser, setSelectedUser] = useState<UserListResponse | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [userToEdit, setUserToEdit] = useState<UserListResponse | null>(null);
 
   // Query users from API
   const {
@@ -231,6 +236,18 @@ export default function Users() {
           >
             Xem
           </AdminButton>
+          <AdminButton
+            variant="link"
+            size="sm"
+            className="text-amber-600 hover:text-amber-700"
+            icon={<FaEdit size={12} />}
+            onClick={() => {
+              setUserToEdit(record);
+              setIsFormOpen(true);
+            }}
+          >
+            Sửa
+          </AdminButton>
           {record.verifiedStatus === "PENDING" && (
             <AdminButton
               variant="link"
@@ -277,6 +294,17 @@ export default function Users() {
             onClick={() => refetch()}
           >
             Làm mới
+          </AdminButton>
+          <AdminButton
+            variant="primary"
+            size="sm"
+            icon={<FaUserPlus size={13} />}
+            onClick={() => {
+              setUserToEdit(null);
+              setIsFormOpen(true);
+            }}
+          >
+            Thêm người dùng
           </AdminButton>
         </div>
       </div>
@@ -528,6 +556,22 @@ export default function Users() {
         open={Boolean(selectedUser)}
         user={selectedUser}
         onClose={() => setSelectedUser(null)}
+        onSuccess={() => refetch()}
+        onEdit={(u) => {
+          setSelectedUser(null);
+          setUserToEdit(u);
+          setIsFormOpen(true);
+        }}
+      />
+
+      {/* Modal: Tạo mới / Chỉnh sửa người dùng */}
+      <UserFormModal
+        open={isFormOpen}
+        user={userToEdit}
+        onClose={() => {
+          setIsFormOpen(false);
+          setUserToEdit(null);
+        }}
         onSuccess={() => refetch()}
       />
     </div>

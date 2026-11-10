@@ -17,19 +17,19 @@ import StrategicPoints from '@/pages/admin/StrategicPoints';
 import ZoneManagement from '@/pages/admin/ZoneManagement';
 import SocialFeeds from '@/pages/admin/SocialFeeds';
 import RescueTeams from '@/pages/admin/RescueTeams';
-import { login } from '@/store/authSlice';
+import { login, finishAuthInitialization } from '@/store/authSlice';
 import type { AppDispatch, RootState } from '@/store/store';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { refreshToken } from './services/auth';
 
 function AuthBootstrap() {
   const dispatch = useDispatch<AppDispatch>();
-  const { accessToken, isAuthenticated } = useSelector(
+  const { isInitialized } = useSelector(
     (state: RootState) => state.auth,
   );
 
   useEffect(() => {
-    if (isAuthenticated || accessToken) {
+    if (isInitialized) {
       return;
     }
 
@@ -51,7 +51,9 @@ function AuthBootstrap() {
           }),
         );
       } catch {
-        // Không làm gì ở đây: nếu refresh thất bại, ProtectedRoute sẽ redirect về /
+        // Chỉ chuyển hướng sau khi đã kiểm tra xong phiên đăng nhập.
+      } finally {
+        if (isMounted) dispatch(finishAuthInitialization());
       }
     };
 
@@ -60,7 +62,7 @@ function AuthBootstrap() {
     return () => {
       isMounted = false;
     };
-  }, [accessToken, isAuthenticated, dispatch]);
+  }, [isInitialized, dispatch]);
 
   return null;
 }

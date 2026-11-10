@@ -1,7 +1,9 @@
-import { get, patch } from "@/services/axiosClient";
+import { get, patch, post } from "@/services/axiosClient";
 import type { SpringPageResponse } from "@/types/mapPoint";
 import type { ApiResponse } from "@/types/response";
 import type {
+  AdminUserRequest,
+  AdminUserResponse,
   UserFilterRequest,
   UserIDAndNameResponse,
   UserListResponse,
@@ -17,7 +19,7 @@ export const getAllUsersPage = async (
   page = 0,
   size = 10
 ): Promise<SpringPageResponse<UserListResponse>> => {
-  const params: Record<string, any> = {
+  const params: Record<string, string | number | boolean> = {
     page,
     size,
   };
@@ -53,3 +55,17 @@ export const upgradeToRescuerAccept = async (id: string): Promise<boolean> => {
   return response.data;
 };
 
+export const createUserByAdmin = async (
+  request: AdminUserRequest
+): Promise<AdminUserResponse> => {
+  const response = await post<ApiResponse<AdminUserResponse>>("/v1/users", request);
+  return response.data;
+};
+
+export const updateUserByAdmin = async (
+  userId: string,
+  request: AdminUserRequest
+): Promise<AdminUserResponse> => {
+  const response = await patch<ApiResponse<AdminUserResponse>>(`/v1/users/${userId}`, request);
+  return response.data;
+};

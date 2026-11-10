@@ -2,12 +2,14 @@ import type { UserInfoReqonse } from '@/types/auth';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 type AuthState = {
+  isInitialized: boolean;
   accessToken: string | null;
   user: UserInfoReqonse | null;
   isAuthenticated: boolean;
 };
 
 const initialState: AuthState = {
+  isInitialized: false,
   accessToken: null,
   user: null,
   isAuthenticated: false,
@@ -28,11 +30,15 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    finishAuthInitialization: (state) => {
+      state.isInitialized = true;
+    },
     login: (
       state,
       action: PayloadAction<{ accessToken: string; user: Partial<UserInfoReqonse> | UserInfoReqonse | null }>,
     ) => {
       state.accessToken = action.payload.accessToken;
+      state.isInitialized = true;
       state.user = normalizeUser(action.payload.user);
       state.isAuthenticated = Boolean(action.payload.accessToken);
     },
@@ -41,6 +47,7 @@ const authSlice = createSlice({
       state.isAuthenticated = Boolean(action.payload);
     },
     logout: (state) => {
+      state.isInitialized = true;
       state.accessToken = null;
       state.user = null;
       state.isAuthenticated = false;
@@ -59,5 +66,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { login, updateAccessToken, logout, setAuth } = authSlice.actions;
+export const { login, updateAccessToken, logout, setAuth, finishAuthInitialization } = authSlice.actions;
 export default authSlice.reducer;

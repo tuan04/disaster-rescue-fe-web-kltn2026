@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   FaCheckCircle,
   FaCopy,
+  FaEdit,
   FaIdCard,
   FaPhoneAlt,
   FaShieldAlt,
@@ -21,6 +22,7 @@ interface UserDetailModalProps {
   user: UserListResponse | null;
   onClose: () => void;
   onSuccess?: () => void;
+  onEdit?: (user: UserListResponse) => void;
 }
 
 export const getRoleMeta = (
@@ -65,6 +67,7 @@ export default function UserDetailModal({
   user,
   onClose,
   onSuccess,
+  onEdit,
 }: UserDetailModalProps) {
   const [approving, setApproving] = useState(false);
 
@@ -85,11 +88,11 @@ export default function UserDetailModal({
       toast.success("Duyệt yêu cầu nâng cấp cứu hộ viên thành công!");
       onSuccess?.();
       onClose();
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ||
-          "Có lỗi xảy ra khi duyệt yêu cầu cứu hộ viên!"
-      );
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Có lỗi xảy ra khi duyệt yêu cầu cứu hộ viên!";
+      toast.error(msg);
     } finally {
       setApproving(false);
     }
@@ -188,7 +191,7 @@ export default function UserDetailModal({
             <div className="mt-1 flex items-center gap-2">
               <FaShieldAlt size={14} className="text-blue-600" />
               <span className="text-sm font-medium text-slate-800">
-                {user.role === "EMPLOYEE" ? "Nhân viên nghiệp vụ (EMPLOYEE)" : "Người dân (CITIZEN)"}
+                {user.role === "EMPLOYEE" ? "Nhân viên" : "Người dân"}
               </span>
             </div>
           </div>
@@ -259,6 +262,19 @@ export default function UserDetailModal({
                 onClick={handleApproveRescuer}
               >
                 {approving ? "Đang phê duyệt..." : "Duyệt làm Cứu hộ viên"}
+              </AdminButton>
+            )}
+            {onEdit && (
+              <AdminButton
+                variant="outline"
+                size="sm"
+                icon={<FaEdit size={13} className="text-amber-600" />}
+                onClick={() => {
+                  onClose();
+                  onEdit(user);
+                }}
+              >
+                Chỉnh sửa
               </AdminButton>
             )}
           </div>

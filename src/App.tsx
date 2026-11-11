@@ -17,6 +17,7 @@ import StrategicPoints from '@/pages/admin/StrategicPoints';
 import ZoneManagement from '@/pages/admin/ZoneManagement';
 import SocialFeeds from '@/pages/admin/SocialFeeds';
 import RescueTeams from '@/pages/admin/RescueTeams';
+import Items from '@/pages/admin/Items';
 import { login } from '@/store/authSlice';
 import type { AppDispatch, RootState } from '@/store/store';
 import ProtectedRoute from './components/auth/ProtectedRoute';
@@ -92,6 +93,7 @@ const router = createBrowserRouter([
       { path: 'reports', element: <Reports /> },
       { path: 'sos-requests', element: <Reports /> },
       { path: 'strategic-points', element: <StrategicPoints /> },
+      { path: 'items', element: <Items /> },
       { path: 'rescue-teams', element: <RescueTeams /> },
       { path: 'zones', element: <ZoneManagement /> },
       { path: 'social-feeds', element: <SocialFeeds /> },

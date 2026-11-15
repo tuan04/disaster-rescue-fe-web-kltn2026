@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FaClock, FaFilter, FaHome } from "react-icons/fa";
 import { FaLocationCrosshairs } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import RescueMap from "@/components/map/RescueMap";
+import MapDispatchPanel, { type DispatchOverlay } from "@/components/map/MapDispatchPanel";
 import Button from "@/components/ui/common/Button";
 import CheckboxOption from "@/components/ui/common/CheckboxOption";
 import FieldGroup from "@/components/ui/common/FieldGroup";
@@ -144,8 +145,11 @@ const FilterPopoverHeader = ({
 );
 
 export default function MapPage() {
-  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
-  const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const canDispatch = isAuthenticated && (user?.role === "ADMIN" || user?.role === "COORDINATOR");
+  const [dispatchOverlay, setDispatchOverlay] = useState<DispatchOverlay | null>(null);
+  const [selectedPointId, setSelectedPointId] = useState<string | null>(() => searchParams.get("pointId"));
   const [filterOpen, setFilterOpen] = useState(false);
   const [postingTimeFilterOpen, setPostingTimeFilterOpen] = useState(false);
   const [selectedPostingTimeHours, setSelectedPostingTimeHours] = useState<
@@ -181,6 +185,14 @@ export default function MapPage() {
     enabled: !!selectedPointId,
     retry: 1,
   });
+
+  const focusPosition = useMemo<[number, number] | null>(() => {
+    const point = detailQuery.data;
+    if (!searchParams.get("pointId") || !point || point.id !== searchParams.get("pointId")
+      || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)
+      || Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return null;
+    return [point.latitude, point.longitude];
+  }, [detailQuery.data, searchParams]);
 
   const activeFilterCount =
     getSelectedFilterCount(mapPointFilter) +
@@ -430,15 +442,26 @@ export default function MapPage() {
         center={defaultPosition}
         points={data ?? []}
         teamLocations={
-          isAuthenticated && showTeamLocations ? teamLocations ?? [] : []
+          isAuthenticated && (showTeamLocations || (canDispatch && dispatchOverlay)) ? teamLocations ?? [] : []
         }
         zoom={13}
+        focusPosition={focusPosition}
         userLocation={userLocation}
-        onPointDetailRequest={setSelectedPointId}
+        onPointDetailRequest={id => { if (!dispatchOverlay?.locked) setSelectedPointId(id); }}
         selectedPointDetail={detailQuery.data ?? null}
         detailLoading={detailQuery.isLoading}
         detailError={detailQuery.error}
+        dispatchOverlay={canDispatch && dispatchOverlay?.requestId === selectedPointId ? dispatchOverlay : null}
       />
+      {canDispatch && detailQuery.data?.id === selectedPointId && detailQuery.data?.pointType === "SOS" && !detailQuery.isError && (
+        <MapDispatchPanel
+          key={detailQuery.data.id}
+          point={detailQuery.data}
+          locations={teamLocations ?? []}
+          onOverlayChange={setDispatchOverlay}
+          onClose={() => setSelectedPointId(null)}
+        />
+      )}
     </div>
   );
 }

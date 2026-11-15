@@ -1,4 +1,5 @@
 export interface CampaignTeamNearby {
+  approvalStatus?: "PENDING" | "APPROVED" | "REJECTED";
   id: string;
   teamName: string;
   leaderId: string;

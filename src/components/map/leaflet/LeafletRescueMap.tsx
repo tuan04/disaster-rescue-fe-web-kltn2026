@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import L from "leaflet";
 import { FaAmbulance, FaPhoneAlt } from "react-icons/fa";
-import { MapContainer, Marker, Popup, useMap } from "react-leaflet";
+import { Circle, MapContainer, Marker, Popup, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import GoongMapLayer from "./GoongMapLayer";
 import { GOONG_MAP_STYLES } from "@/contants/mapConfig";
@@ -174,12 +174,14 @@ const createClusterIcon =
       iconAnchor: [21, 21],
     });
 
-const createTeamIcon = (teamName?: string | null) =>
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+
+const createTeamIcon = (teamName?: string | null, selected = false, candidate = false) =>
   L.divIcon({
     html: `
       <div class="relative flex flex-col items-center justify-center">
         <span class="absolute h-9 w-9 rounded-full bg-emerald-500/35 animate-ping"></span>
-        <div class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-lg">
+        <div style="outline:${selected ? '4px solid #f59e0b' : candidate ? '3px solid #14b8a6' : 'none'};outline-offset:3px" class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-lg">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h2"/>
             <circle cx="7" cy="17" r="2"/>
@@ -189,7 +191,7 @@ const createTeamIcon = (teamName?: string | null) =>
         </div>
         ${
           teamName
-            ? `<div class="mt-1 whitespace-nowrap rounded-md bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md backdrop-blur-xs">${teamName}</div>`
+            ? `<div class="mt-1 whitespace-nowrap rounded-md bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md backdrop-blur-xs">${escapeHtml(teamName)}</div>`
             : ""
         }
       </div>
@@ -210,6 +212,8 @@ export default function LeafletRescueMap({
   selectedPointDetail,
   detailLoading = false,
   detailError = null,
+  dispatchOverlay,
+  focusPosition,
 }: RescueMapProps) {
   const [mapStyleKey, setMapStyleKey] = useState<keyof typeof GOONG_MAP_STYLES>("web");
 
@@ -248,6 +252,13 @@ export default function LeafletRescueMap({
       style={{ height: "100%", width: "100%" }}
     >
       <GoongMapLayer styleUrl={GOONG_MAP_STYLES[mapStyleKey]} />
+      {focusPosition && <FlyToLocation position={focusPosition} zoom={16} />}
+      {dispatchOverlay && selectedPointDetail?.id === dispatchOverlay.requestId && <Circle
+        center={[selectedPointDetail.latitude, selectedPointDetail.longitude]}
+        radius={dispatchOverlay.radius}
+        pathOptions={{ color: "#0d9488", fillOpacity: 0.06, weight: 2, dashArray: "6 6" }}
+        interactive={false}
+      />}
 
       {/* Bộ chuyển đổi kiểu bản đồ Goong (Bản đồ / Vệ tinh) */}
       <div
@@ -293,14 +304,17 @@ export default function LeafletRescueMap({
         const teamName =
           team.team_name || team.teamName || `Đội cứu hộ ${index + 1}`;
         const leaderPhone = team.leaderPhone;
+        const dispatchTeam = dispatchOverlay?.teams.find(item => item.leaderId === team.leaderId);
+        if (!Number.isFinite(team.latitude) || !Number.isFinite(team.longitude)) return null;
         return (
           <Marker
             key={`team-${index}-${team.latitude}-${team.longitude}`}
             position={[team.latitude, team.longitude]}
-            icon={createTeamIcon(teamName)}
+            icon={createTeamIcon(teamName, dispatchTeam?.selected, !!dispatchTeam)}
           >
             <Popup minWidth={260} maxWidth={320}>
               <div className="p-1 font-sans text-slate-800">
+                {dispatchTeam && <button type="button" disabled={dispatchOverlay?.locked} onClick={() => dispatchOverlay?.toggleTeam(dispatchTeam.id)} className="mb-3 w-full rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">{dispatchTeam.selected ? "Bỏ chọn đội" : "Chọn đội cho SOS này"}</button>}
                 <div className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-base font-bold text-emerald-700">
                     <FaAmbulance size={18} />

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
@@ -7,6 +8,7 @@ import {
   FaPlus,
   FaRedo,
   FaSearch,
+  FaWarehouse,
 } from "react-icons/fa";
 
 import {
@@ -32,9 +34,10 @@ interface ItemTableRow extends ItemResponse {
 }
 
 export default function Items() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [size] = useState(10);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [debouncedKeyword, setDebouncedKeyword] = useState("");
 
@@ -186,16 +189,26 @@ export default function Items() {
           </p>
         </div>
 
-        <AdminButton
-          variant="primary"
-          icon={<FaPlus size={13} />}
-          onClick={() => {
-            setEditingItem(null);
-            setFormModalOpen(true);
-          }}
-        >
-          Thêm vật tư mới
-        </AdminButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminButton
+            variant="outline"
+            icon={<FaWarehouse size={13} className="text-secondary" />}
+            onClick={() => navigate("/admin/warehouses")}
+          >
+            Quản lý kho cứu trợ
+          </AdminButton>
+
+          <AdminButton
+            variant="primary"
+            icon={<FaPlus size={13} />}
+            onClick={() => {
+              setEditingItem(null);
+              setFormModalOpen(true);
+            }}
+          >
+            Thêm vật tư mới
+          </AdminButton>
+        </div>
       </div>
 
       {/* Filter and Action Bar */}

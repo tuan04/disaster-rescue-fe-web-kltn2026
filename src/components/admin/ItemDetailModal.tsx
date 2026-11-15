@@ -1,4 +1,4 @@
-import { FaBoxOpen, FaCalendarAlt, FaEdit, FaFingerprint, FaImage } from "react-icons/fa";
+import { FaCalendarAlt, FaEdit, FaFingerprint, FaImage } from "react-icons/fa";
 
 import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
 import Modal from "@/components/ui/common/Modal";

@@ -14,6 +14,7 @@ import {
 import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
 import Modal from "@/components/ui/common/Modal";
 import GisBoundaryMap from "@/components/admin/GisMap";
+import WarehouseInventorySection from "@/components/admin/WarehouseInventorySection";
 import {
   pointTypeLabel,
   safePointTypeLabel,
@@ -81,8 +82,8 @@ export default function StrategicPointDetailModal({
   return (
     <Modal
       open={open && Boolean(point)}
-      title="Chi tiết điểm chiến lược"
-      size="lg"
+      title={point?.pointType === "WARE_HOUSE" ? `Quản lý kho: ${point.name}` : "Chi tiết điểm chiến lược"}
+      size={point?.pointType === "WARE_HOUSE" ? "2xl" : "lg"}
       onClose={onClose}
     >
       {point && (
@@ -117,72 +118,75 @@ export default function StrategicPointDetailModal({
             </div>
           </div>
 
-          {/* Interactive Map Preview */}
-          <div className="overflow-hidden rounded-lg border border-slate-200">
-            <GisBoundaryMap
-              markers={[
-                {
-                  id: point.id,
-                  latitude: point.raw.latitude,
-                  longitude: point.raw.longitude,
-                  title: point.name,
-                  subtitle: point.subTypeLabel || pointTypeLabel[point.pointType],
-                  pointType: point.pointType,
-                  subType: point.raw.pointType === "SAFE_ZONE" ? point.raw.detail.safePointType : undefined,
-                  address: point.address,
-                  phone: point.phone,
-                  status: point.status,
-                },
-              ]}
-              readOnly={true}
-              autoFit={true}
-              height={200}
-              hideHeader={true}
-            />
-          </div>
-
-          {/* Address & GPS */}
-          <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-            <span className="text-xs font-semibold text-slate-400 uppercase">
-              Địa chỉ & Tọa độ
-            </span>
-            <p className="mt-1 text-sm font-medium text-slate-800">
-              {point.address}
-            </p>
-            <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-              <span className="font-mono">
-                {point.raw.latitude.toFixed(5)}, {point.raw.longitude.toFixed(5)}
-              </span>
-              <a
-                href={`https://www.google.com/maps?q=${point.raw.latitude},${point.raw.longitude}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-cyan-700 hover:underline"
-              >
-                <span>Google Maps</span>
-                <FaExternalLinkAlt size={10} />
-              </a>
+          {/* Interactive Map Preview (chỉ hiển thị cho các điểm khác, ẩn khi là WARE_HOUSE để tối ưu giao diện quản lý tồn kho & cấp phát) */}
+          {point.pointType !== "WARE_HOUSE" && (
+            <div className="overflow-hidden rounded-lg border border-slate-200">
+              <GisBoundaryMap
+                markers={[
+                  {
+                    id: point.id,
+                    latitude: point.raw.latitude,
+                    longitude: point.raw.longitude,
+                    title: point.name,
+                    subtitle: point.subTypeLabel || pointTypeLabel[point.pointType],
+                    pointType: point.pointType,
+                    subType: point.raw.pointType === "SAFE_ZONE" ? point.raw.detail.safePointType : undefined,
+                    address: point.address,
+                    phone: point.phone,
+                    status: point.status,
+                  },
+                ]}
+                readOnly={true}
+                autoFit={true}
+                height={200}
+                hideHeader={true}
+              />
             </div>
-          </div>
+          )}
 
-          {/* Phone contact */}
-          <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-            <span className="text-xs font-semibold text-slate-400 uppercase">
-              Đầu mối liên hệ
-            </span>
-            <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-700">Số điện thoại:</span>
-              {point.phone !== "-" ? (
+          {/* Address & Contact Phone */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
+              <span className="text-xs font-semibold text-slate-400 uppercase">
+                Địa chỉ & Tọa độ
+              </span>
+              <p className="mt-1 text-sm font-medium text-slate-800 line-clamp-1" title={point.address}>
+                {point.address}
+              </p>
+              <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+                <span className="font-mono">
+                  {point.raw.latitude.toFixed(5)}, {point.raw.longitude.toFixed(5)}
+                </span>
                 <a
-                  href={`tel:${point.phone}`}
-                  className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-cyan-700 hover:underline"
+                  href={`https://www.google.com/maps?q=${point.raw.latitude},${point.raw.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-cyan-700 hover:underline"
                 >
-                  <FaPhoneAlt size={11} />
-                  <span>{point.phone}</span>
+                  <span>Google Maps</span>
+                  <FaExternalLinkAlt size={10} />
                 </a>
-              ) : (
-                <span className="text-xs text-slate-400">Không có</span>
-              )}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
+              <span className="text-xs font-semibold text-slate-400 uppercase">
+                {point.pointType === "WARE_HOUSE" ? "Thủ kho / Liên hệ" : "Đầu mối liên hệ"}
+              </span>
+              <div className="mt-1.5 flex items-center justify-between">
+                <span className="text-sm font-medium text-slate-700">Số điện thoại:</span>
+                {point.phone !== "-" ? (
+                  <a
+                    href={`tel:${point.phone}`}
+                    className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-cyan-700 hover:underline"
+                  >
+                    <FaPhoneAlt size={11} />
+                    <span>{point.phone}</span>
+                  </a>
+                ) : (
+                  <span className="text-xs text-slate-400">Không có</span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -210,25 +214,10 @@ export default function StrategicPointDetailModal({
           )}
 
           {point.raw.pointType === "WARE_HOUSE" && (
-            <div className="rounded-lg border border-slate-200 p-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase">
-                Thông tin kho cứu trợ
-              </span>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <span className="text-slate-400">Tên kho:</span>{" "}
-                  <span className="font-semibold text-slate-800">
-                    {point.raw.detail.name}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Quản lý kho:</span>{" "}
-                  <span className="font-mono font-semibold text-slate-800">
-                    {point.raw.detail.managerPhone || "Đang cập nhật"}
-                  </span>
-                </div>
-              </div>
-            </div>
+            <WarehouseInventorySection
+              warehouseId={point.id}
+              warehouseName={point.name}
+            />
           )}
 
           {point.raw.pointType === "HAZARD" && (

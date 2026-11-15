@@ -1,7 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FaCheckCircle, FaUsers, FaTruck } from "react-icons/fa";
+import { FaCheckCircle, FaTruck } from "react-icons/fa";
 
 import { AdminButton } from "@/components/ui/admin/AdminUi";
 import Modal from "@/components/ui/common/Modal";
@@ -169,7 +169,7 @@ export default function CreateRescueTeamModal({
               <option value="">-- Chọn người dùng làm đội trưởng --</option>
               {userOptions.map((user) => (
                 <option key={user.id} value={user.id}>
-                  {user.name} ({user.phone || "Không có SĐT"})
+                  {user.name}
                 </option>
               ))}
             </select>

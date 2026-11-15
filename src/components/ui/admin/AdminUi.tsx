@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { FaEdit, FaEye, FaTrash } from "react-icons/fa";
 
 type AdminCardProps = {
   title?: ReactNode;
@@ -50,7 +51,7 @@ export function AdminButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${buttonVariants[variant]} ${sizing} ${className}`}
+      className={`inline-flex hover:cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${buttonVariants[variant]} ${sizing} ${className}`}
       {...props}
     >
       {icon}
@@ -170,3 +171,102 @@ export function StatCard({ title, value, tone, icon, suffix }: StatCardProps) {
     </AdminCard>
   );
 }
+
+export type TableActionsProps = {
+  /** Callback khi bấm Xem */
+  onView?: () => void;
+  showView?: boolean;
+  viewLabel?: string;
+  viewDisabled?: boolean;
+
+  /** Callback khi bấm Sửa */
+  onEdit?: () => void;
+  showEdit?: boolean;
+  editLabel?: string;
+  editDisabled?: boolean;
+
+  /** Callback khi bấm Xóa */
+  onDelete?: () => void;
+  showDelete?: boolean;
+  deleteLabel?: string;
+  deleteDisabled?: boolean;
+
+  /** Thao tác bổ sung riêng của từng trang (vd: nút Duyệt, Cấp phát, Từ chối...) */
+  children?: ReactNode;
+
+  /** Căn chỉnh vị trí */
+  align?: "left" | "right" | "center";
+  className?: string;
+};
+
+export function TableActions({
+  onView,
+  showView = true,
+  viewLabel = "Xem",
+  viewDisabled = false,
+
+  onEdit,
+  showEdit = true,
+  editLabel = "Sửa",
+  editDisabled = false,
+
+  onDelete,
+  showDelete = true,
+  deleteLabel = "Xóa",
+  deleteDisabled = false,
+
+  children,
+  align = "left",
+  className = "",
+}: TableActionsProps) {
+  const alignClass =
+    align === "right"
+      ? "justify-end"
+      : align === "center"
+      ? "justify-center"
+      : "justify-start";
+
+  return (
+    <div className={`flex flex-wrap items-center gap-2 ${alignClass} ${className}`}>
+      {children}
+
+      {showView && onView && (
+        <AdminButton
+          variant="link"
+          size="sm"
+          icon={<FaEye size={13} />}
+          onClick={onView}
+          disabled={viewDisabled}
+        >
+          {viewLabel}
+        </AdminButton>
+      )}
+
+      {showEdit && onEdit && (
+        <AdminButton
+          variant="link"
+          size="sm"
+          icon={<FaEdit size={12} />}
+          onClick={onEdit}
+          disabled={editDisabled}
+        >
+          {editLabel}
+        </AdminButton>
+      )}
+
+      {showDelete && onDelete && (
+        <AdminButton
+          variant="link"
+          size="sm"
+          className="text-danger hover:text-danger/80"
+          icon={<FaTrash size={12} />}
+          onClick={onDelete}
+          disabled={deleteDisabled}
+        >
+          {deleteLabel}
+        </AdminButton>
+      )}
+    </div>
+  );
+}
+

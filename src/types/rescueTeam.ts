@@ -18,6 +18,7 @@ export interface TeamSummaryResponse {
   leaderPhone?: string;
   vehicles: string[];
   campaignName?: string;
+  status?: TeamStatus;
 }
 
 export interface TeamResponse {

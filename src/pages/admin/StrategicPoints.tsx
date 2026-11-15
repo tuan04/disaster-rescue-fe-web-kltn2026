@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   FaEdit,
@@ -11,6 +12,7 @@ import {
   FaPlus,
   FaRedo,
   FaThList,
+  FaWarehouse,
 } from "react-icons/fa";
 
 import {
@@ -101,6 +103,7 @@ const mapDetailToRow = (point: MapPointDetailRes): StrategicPointRow => {
 };
 
 export default function StrategicPoints() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(5);
 
@@ -266,14 +269,26 @@ export default function StrategicPoints() {
       className: "text-right",
       render: (record) => (
         <div className="flex items-center justify-end gap-1">
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEye size={13} />}
-            onClick={() => setSelectedPoint(record)}
-          >
-            Xem
-          </AdminButton>
+          {record.raw.pointType === "WARE_HOUSE" ? (
+            <AdminButton
+              variant="link"
+              size="sm"
+              icon={<FaWarehouse size={12} className="text-cyan-700" />}
+              onClick={() => setSelectedPoint(record)}
+              title="Xem tồn kho và cấp phát vật tư"
+            >
+              Vật tư kho
+            </AdminButton>
+          ) : (
+            <AdminButton
+              variant="link"
+              size="sm"
+              icon={<FaEye size={13} />}
+              onClick={() => setSelectedPoint(record)}
+            >
+              Xem
+            </AdminButton>
+          )}
           {record.raw.pointType !== "SOS" && (
             <AdminButton
               variant="link"
@@ -330,6 +345,15 @@ export default function StrategicPoints() {
               <span>Bản đồ trực quan</span>
             </button>
           </div>
+
+          <AdminButton
+            variant="outline"
+            size="sm"
+            icon={<FaWarehouse size={12} className="text-cyan-700" />}
+            onClick={() => navigate("/admin/warehouses")}
+          >
+            Quản lý kho
+          </AdminButton>
 
           <AdminButton
             variant="outline"

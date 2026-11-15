@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
+  FaBoxes,
   FaCheckCircle,
   FaEdit,
   FaExclamationTriangle,
@@ -9,7 +10,6 @@ import {
   FaTimesCircle,
   FaTruck,
   FaUser,
-  FaUsers,
 } from "react-icons/fa";
 
 import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
@@ -17,6 +17,8 @@ import Modal from "@/components/ui/common/Modal";
 import RejectTeamModal from "@/components/admin/RejectTeamModal";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { approveTeam, disbandTeam, getTeamById } from "@/services/campaignTeam";
+import { getTeamInventories } from "@/services/inventory";
+import { itemUnitLabels } from "@/types/item";
 import {
   COMMON_RESCUE_VEHICLES,
   teamApprovalStatusMeta,
@@ -50,6 +52,16 @@ export default function RescueTeamDetailModal({
     queryFn: () => {
       if (!teamId) throw new Error("Missing teamId");
       return getTeamById(teamId);
+    },
+    enabled: Boolean(open && teamId),
+  });
+
+  // Fetch team mobile inventories
+  const { data: teamInventories = [], isLoading: loadingInventories } = useQuery({
+    queryKey: ["team-inventories", teamId],
+    queryFn: () => {
+      if (!teamId) return [];
+      return getTeamInventories(teamId);
     },
     enabled: Boolean(open && teamId),
   });
@@ -240,6 +252,62 @@ export default function RescueTeamDetailModal({
                 </div>
               ) : (
                 <p className="text-xs text-slate-400 italic">Chưa đăng ký phương tiện cứu hộ nào.</p>
+              )}
+            </div>
+
+            {/* Team Mobile Inventory section */}
+            <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <FaBoxes className="text-cyan-700" size={14} />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Vật tư cứu trợ trang bị ({teamInventories.length} mặt hàng)
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-400">Kho lưu động của đội</span>
+              </div>
+
+              {loadingInventories ? (
+                <div className="py-4 text-center text-xs text-slate-400">
+                  Đang tải danh sách vật tư của đội...
+                </div>
+              ) : teamInventories.length === 0 ? (
+                <p className="py-3 text-center text-xs text-slate-400 italic">
+                  Đội hiện chưa được cấp phát vật tư cứu trợ nào.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {teamInventories.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5"
+                    >
+                      {inv.itemImageUrl ? (
+                        <img
+                          src={inv.itemImageUrl}
+                          alt={inv.itemName}
+                          className="h-10 w-10 rounded-md border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-cyan-600">
+                          <FaBoxes size={18} />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1 text-xs">
+                        <p className="truncate font-semibold text-slate-800">
+                          {inv.itemName}
+                        </p>
+                        <p className="mt-0.5 text-slate-500">
+                          Số lượng:{" "}
+                          <span className="font-mono font-bold text-cyan-700">
+                            {inv.currentQuantity}
+                          </span>{" "}
+                          <span>{itemUnitLabels[inv.itemUnit] || inv.itemUnit}</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
 

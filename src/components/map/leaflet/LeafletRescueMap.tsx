@@ -35,8 +35,9 @@ const clusterColors: Record<PointType, string> = {
 };
 
 const createSosIcon = (point: SosMapPointRes) => {
-  const status = point.status.toUpperCase();
-  const priority = point.priority.toUpperCase();
+  // API snapshots can contain SOS points whose rescue details are still missing.
+  const status = typeof point.status === "string" ? point.status.toUpperCase() : "";
+  const priority = typeof point.priority === "string" ? point.priority.toUpperCase() : "";
 
   if (status === "COMPLETED") {
     return L.divIcon({
@@ -54,7 +55,11 @@ const createSosIcon = (point: SosMapPointRes) => {
     });
   }
 
-  const color = priority === "HIGH" ? "var(--danger)" : "var(--warning)";
+  const color = priority === "HIGH"
+    ? "var(--danger)"
+    : priority === "MEDIUM" || priority === "LOW"
+      ? "var(--warning)"
+      : "#64748b";
   const pingElement =
     status === "PENDING"
       ? `<span class="absolute h-10 w-10 rounded-full border-[3px] opacity-70 animate-ping" style="border-color:${color};"></span>`
@@ -308,7 +313,7 @@ export default function LeafletRescueMap({
         if (!Number.isFinite(team.latitude) || !Number.isFinite(team.longitude)) return null;
         return (
           <Marker
-            key={`team-${index}-${team.latitude}-${team.longitude}`}
+            key={team.teamId}
             position={[team.latitude, team.longitude]}
             icon={createTeamIcon(teamName, dispatchTeam?.selected, !!dispatchTeam)}
           >

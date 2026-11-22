@@ -104,9 +104,9 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
           {/* Read-only Meta Info */}
           <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400">Mã khu vực (UUID):</span>
+              <span className="text-slate-400">Mã khu vực:</span>
               <span className="font-mono font-medium text-slate-700 select-all">
-                {zone.id}
+                {zone.code || "Chưa có mã"}
               </span>
             </div>
 
@@ -162,7 +162,7 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
                 ))}
                 {userId && !userOptions.some((u) => u.id === userId) && (
                   <option value={userId}>
-                    {zone.userName ? `${zone.userName} (Hiện tại)` : `UID: ${userId}`}
+                    {zone.userName ? `${zone.userName} (Hiện tại)` : "Người quản trị hiện tại"}
                   </option>
                 )}
               </select>

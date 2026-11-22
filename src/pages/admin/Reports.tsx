@@ -147,6 +147,7 @@ export default function Reports() {
   const mapToRescueRow = (item: RescueRequestListResponse): RescueRequestRow => ({
     key: item.id,
     id: item.id,
+    code: item.code,
     address: item.address || "Chưa xác định địa chỉ cụ thể",
     latitude: item.latitude || 0,
     longitude: item.longitude || 0,
@@ -165,6 +166,8 @@ export default function Reports() {
       createdAt: item.createdAt,
       locationId: item.locationId,
       detail: {
+        id: item.id,
+        code: item.code,
         reporterId: item.reporterId,
         reporterPhone: item.reporterPhone,
         content: item.content,
@@ -217,17 +220,18 @@ export default function Reports() {
       render: (record) => {
         const meta = sourceMeta[record.source] || sourceMeta.APP;
         const Icon = meta.icon;
-        const shortId = record.id ? record.id.slice(0, 8) : "N/A";
+        const code = record.code || "Chưa có mã";
 
         return (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-800">
-              <span>#{shortId}</span>
+              <span>{code}</span>
               <button
                 type="button"
-                onClick={() => handleCopy(record.id, "Mã yêu cầu SOS")}
+                onClick={() => handleCopy(record.code, "Mã yêu cầu SOS")}
+                disabled={!record.code}
                 className="text-slate-400 hover:text-cyan-700"
-                title="Sao chép toàn bộ ID"
+                title="Sao chép mã SOS"
               >
                 <FaCopy size={11} />
               </button>
@@ -470,7 +474,7 @@ export default function Reports() {
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
               <input
                 type="text"
-                placeholder="Tìm kiếm theo số điện thoại người báo, địa chỉ..."
+                placeholder="Tìm theo mã SOS, số điện thoại, địa chỉ..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"

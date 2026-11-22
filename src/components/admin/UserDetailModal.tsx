@@ -77,8 +77,9 @@ export default function UserDetailModal({
   const verifiedMeta = getVerifiedStatusMeta(user.verifiedStatus);
 
   const handleCopyId = () => {
-    navigator.clipboard.writeText(user.id);
-    toast.success("Đã sao chép User ID!");
+    if (!user.code) return;
+    navigator.clipboard.writeText(user.code);
+    toast.success("Đã sao chép mã người dùng!");
   };
 
   const handleApproveRescuer = async () => {
@@ -139,12 +140,13 @@ export default function UserDetailModal({
             </div>
 
             <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-              <span className="font-mono">ID: {user.id}</span>
+              <span className="font-mono">Mã người dùng: {user.code || "Chưa có mã"}</span>
               <button
                 type="button"
                 onClick={handleCopyId}
                 className="text-slate-400 hover:text-slate-600"
-                title="Sao chép ID"
+                title="Sao chép mã người dùng"
+                disabled={!user.code}
               >
                 <FaCopy size={12} />
               </button>

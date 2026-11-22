@@ -1,4 +1,5 @@
 export interface TeamLocation {
+  teamId: string;
   latitude: number;
   longitude: number;
   speed?: number | null;

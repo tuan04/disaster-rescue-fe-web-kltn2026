@@ -131,6 +131,7 @@ export type MapPointRes =
 
 export interface HazardDetailRes {
   id: string;
+  code: string;
   hazardType: HazardType;
   description: string;
   imageUrls: string[] | null;
@@ -139,6 +140,7 @@ export interface HazardDetailRes {
 
 export interface SosDetailRes {
   id: string;
+  code: string;
   reporterPhone: string;
   content: string;
   emergencyLevel: EmergencyLevel;
@@ -148,6 +150,7 @@ export interface SosDetailRes {
 
 export interface SafePointDetailRes {
   id: string;
+  code: string;
   name: string;
   contactPhone: string;
   safePointType: SafePointType;
@@ -156,6 +159,7 @@ export interface SafePointDetailRes {
 
 export interface WarehouseDetailRes {
   id: string;
+  code: string;
   name: string;
   managerPhone: string;
   isActive: boolean;

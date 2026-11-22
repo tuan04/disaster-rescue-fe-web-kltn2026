@@ -127,6 +127,9 @@ export default function Warehouses() {
           </div>
           <div>
             <span className="font-semibold text-slate-900">{record.name}</span>
+            {record.raw.pointType === "WARE_HOUSE" && (
+              <div className="mt-1 font-mono text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
+            )}
             <div className="text-xs text-slate-400">Điểm tiếp nhận & phân phối dã chiến (FDP)</div>
           </div>
         </div>

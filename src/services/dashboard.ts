@@ -39,6 +39,7 @@ export async function getRescueStatistics(
 export interface OngoingAssignmentResponse {
   assignmentId: string;
   requestId: string;
+  requestCode: string;
   campaignTeamId: string | null;
   teamName: string | null;
   status: "ASSIGNED" | "ACCEPTED";

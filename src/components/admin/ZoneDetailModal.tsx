@@ -1,4 +1,6 @@
 import { FaEdit } from "react-icons/fa";
+import { useQuery } from "@tanstack/react-query";
+import { getUserNames } from "@/services/user";
 
 import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
 import Modal from "@/components/ui/common/Modal";
@@ -19,6 +21,13 @@ export default function ZoneDetailModal({
   zone,
   onEdit,
 }: ZoneDetailModalProps) {
+  const managers = useQuery({
+    queryKey: ["user-names"],
+    queryFn: getUserNames,
+    enabled: open && !!zone?.userId,
+    staleTime: 5 * 60 * 1000,
+  });
+  const managerCode = managers.data?.find(user => user.id === zone?.userId)?.code;
 
   return (
     <Modal
@@ -47,9 +56,9 @@ export default function ZoneDetailModal({
           {/* Information Grid */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg bg-slate-50 p-4 border border-slate-200/60 text-sm">
             <div>
-              <span className="text-xs text-slate-400 block">Mã khu vực (UUID)</span>
+              <span className="text-xs text-slate-400 block">Mã khu vực</span>
               <span className="font-mono text-xs text-slate-700 select-all">
-                {zone.id}
+                {zone.code || "Chưa có mã"}
               </span>
             </div>
 
@@ -65,7 +74,7 @@ export default function ZoneDetailModal({
               </span>
               {zone.userId && (
                 <span className="block font-mono text-[11px] text-slate-400 select-all">
-                  UID: {zone.userId}
+                  Mã người dùng: {managerCode || (managers.isPending ? "Đang tải…" : "Chưa có mã")}
                 </span>
               )}
             </div>

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getMapPointDetail } from "@/services/dispatch";
 import {
   FaCheckCircle,
   FaClock,
@@ -129,6 +131,14 @@ export default function SocialFeedDetailModal({
   onEdit,
 }: SocialFeedDetailModalProps) {
   const [showRawJson, setShowRawJson] = useState(false);
+
+  const rescueDetail = useQuery({
+    queryKey: ["map-point-detail", feed?.rescueRequestId],
+    queryFn: () => getMapPointDetail(feed!.rescueRequestId!),
+    enabled: open && !!feed?.rescueRequestId,
+  });
+  const rescueCode = rescueDetail.data?.pointType === "SOS"
+    ? rescueDetail.data.detail.code : undefined;
 
   if (!feed) return null;
 
@@ -385,17 +395,18 @@ export default function SocialFeedDetailModal({
               </div>
               {feed.rescueRequestId && (
                 <div className="mt-1 flex items-center gap-1.5">
-                  <span className="text-xs text-slate-500">Rescue Request ID:</span>
+                  <span className="text-xs text-slate-500">Mã yêu cầu cứu hộ:</span>
                   <span className="font-mono text-xs font-semibold text-cyan-700">
-                    {feed.rescueRequestId.slice(0, 10)}...
+                    {rescueCode || (rescueDetail.isPending ? "Đang tải…" : "Không tải được mã")}
                   </span>
                   <button
                     type="button"
                     onClick={() =>
-                      copyToClipboard(feed.rescueRequestId!, "Mã yêu cầu cứu hộ")
+                      copyToClipboard(rescueCode!, "Mã yêu cầu cứu hộ")
                     }
                     className="text-slate-400 hover:text-cyan-700"
                     title="Sao chép"
+                    disabled={!rescueCode}
                   >
                     <FaCopy size={11} />
                   </button>

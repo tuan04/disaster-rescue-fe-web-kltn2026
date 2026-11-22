@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 import { useDispatch, useSelector } from 'react-redux';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -110,6 +111,7 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
+  useNotificationSocket();
   return (
     <>
       <AuthBootstrap />

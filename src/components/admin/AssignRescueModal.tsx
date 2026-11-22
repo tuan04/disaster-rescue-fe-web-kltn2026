@@ -51,7 +51,7 @@ export default function AssignRescueModal({
   useEffect(() => {
     if (open && rescue) {
       setSelectedTeamIds(new Set());
-      setGeneralNote(`Điều động cứu hộ khẩn cấp cho yêu cầu #${rescue.id.slice(0, 8)}`);
+      setGeneralNote(`Điều động cứu hộ khẩn cấp cho yêu cầu #${rescue.code || "Chưa có mã"}`);
     }
   }, [open, rescue]);
 
@@ -84,7 +84,7 @@ export default function AssignRescueModal({
         throw new Error("Vui lòng chọn ít nhất một đội cứu hộ");
       }
 
-      const noteToUse = generalNote.trim() || `Điều phối cứu hộ cho yêu cầu #${rescue.id.slice(0, 8)}`;
+      const noteToUse = generalNote.trim() || `Điều phối cứu hộ cho yêu cầu #${rescue.code || "Chưa có mã"}`;
 
       // Map selected team IDs to RescueAssignmentRequest[]
       const requests: RescueAssignmentRequest[] = Array.from(selectedTeamIds).map((teamId) => {
@@ -151,7 +151,7 @@ export default function AssignRescueModal({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2">
               <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
-                #{rescue.id.slice(0, 8)}
+                #{rescue.code || "Chưa có mã"}
               </span>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${

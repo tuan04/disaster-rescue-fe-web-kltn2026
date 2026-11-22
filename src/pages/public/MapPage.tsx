@@ -31,6 +31,7 @@ import type {
   SafePointType,
 } from "@/types/mapPoint";
 import type { TeamLocation } from "@/types/teamLocation";
+import { mergeTeamLocations, type LiveTeamLocations } from "@/services/mapRealtime";
 
 const defaultPosition: [number, number] = [16.059432, 108.223547];
 
@@ -178,6 +179,16 @@ export default function MapPage() {
     refetchInterval: 10000,
     retry: 1,
   });
+
+  const { data: liveTeamLocations } = useQuery<LiveTeamLocations>({
+    queryKey: ["liveTeamLocations", user?.id ?? "anonymous"],
+    queryFn: () => ({}),
+    enabled: false,
+  });
+  const realtimeTeams = useMemo(
+    () => mergeTeamLocations(teamLocations ?? [], liveTeamLocations ?? {}),
+    [teamLocations, liveTeamLocations],
+  );
 
   const detailQuery = useQuery<MapPointDetailRes, Error>({
     queryKey: ["mapPointDetail", selectedPointId],
@@ -442,7 +453,7 @@ export default function MapPage() {
         center={defaultPosition}
         points={data ?? []}
         teamLocations={
-          isAuthenticated && (showTeamLocations || (canDispatch && dispatchOverlay)) ? teamLocations ?? [] : []
+          isAuthenticated && (showTeamLocations || (canDispatch && dispatchOverlay)) ? realtimeTeams : []
         }
         zoom={13}
         focusPosition={focusPosition}

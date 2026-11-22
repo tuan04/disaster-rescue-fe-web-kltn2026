@@ -190,8 +190,8 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
       {isEdit && user && (
         <div className="flex flex-wrap items-center justify-between rounded-lg border border-cyan-100 bg-cyan-50/70 p-3 text-xs text-cyan-900">
           <div>
-            <span className="font-semibold">Mã định danh (User ID): </span>
-            <span className="font-mono text-cyan-800 select-all">{user.id}</span>
+            <span className="font-semibold">Mã người dùng: </span>
+            <span className="font-mono text-cyan-800 select-all">{user.code || "Chưa có mã"}</span>
           </div>
           <div className="text-slate-500">
             Đăng ký: {new Date(user.createdAt).toLocaleDateString("vi-VN")}

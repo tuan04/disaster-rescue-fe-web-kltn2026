@@ -4,6 +4,7 @@ export type RescueStatus = RequestStatus | "HIDDEN" | "SAFE";
 
 export interface RescueRequestListResponse {
   id: string;
+  code: string;
   reporterId?: string | null;
   reporterPhone?: string | null;
   content: string;

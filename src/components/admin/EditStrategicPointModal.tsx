@@ -283,6 +283,11 @@ export default function EditStrategicPointModal({
 
         {/* Edit Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
+          {(point.pointType === "WARE_HOUSE" || point.pointType === "SAFE_ZONE" || point.pointType === "HAZARD") && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+              {point.pointType === "WARE_HOUSE" ? "Mã kho" : point.pointType === "SAFE_ZONE" ? "Mã điểm an toàn" : "Mã báo cáo nguy hiểm"}: <span className="font-mono font-semibold select-all">{point.detail.code || "Chưa có mã"}</span>
+            </div>
+          )}
           {/* ================= WAREHOUSE FORM ================= */}
           {point.pointType === "WARE_HOUSE" && (
             <>

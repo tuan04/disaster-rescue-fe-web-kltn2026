@@ -50,7 +50,7 @@ export default function DashboardOngoingAssignments() {
               const assigned = mission.status === "ASSIGNED";
               const label = assigned ? "Đã phân công · Chờ tiếp nhận" : mission.status === "ACCEPTED" ? "Đã tiếp nhận" : mission.status;
               return <tr key={mission.assignmentId} className="border-b border-slate-100 last:border-0">
-                <td className="px-4 py-4 font-bold" title={mission.requestId}>#{mission.requestId.slice(0, 8)}</td>
+                <td className="px-4 py-4 font-bold" title={mission.requestCode}>#{mission.requestCode || "Chưa có mã"}</td>
                 <td className="px-4 py-4"><span className="inline-flex items-center gap-2"><FiUsers className="shrink-0 text-teal-700" />{mission.teamName || "Chưa có tên đội"}</span></td>
                 <td className="px-4 py-4"><span className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${assigned ? "bg-amber-50 text-amber-700" : "bg-teal-50 text-teal-700"}`}>{assigned ? <FiClock /> : <FiCheckCircle />}{label}</span></td>
                 <td className="px-4 py-4 text-slate-500" title={mission.updatedAt ?? undefined}>{updatedLabel(mission.updatedAt, now)}</td>

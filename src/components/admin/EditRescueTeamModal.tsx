@@ -91,6 +91,9 @@ export default function EditRescueTeamModal({
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+          Mã đội cứu hộ: <span className="font-mono font-semibold select-all">{team?.code || "Chưa có mã"}</span>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">

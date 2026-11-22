@@ -13,6 +13,7 @@ export interface CampaignResponse {
 
 export interface TeamSummaryResponse {
   id: string;
+  code: string;
   teamName: string;
   leaderName?: string;
   leaderPhone?: string;
@@ -23,6 +24,7 @@ export interface TeamSummaryResponse {
 
 export interface TeamResponse {
   id: string;
+  code: string;
   campaignId: string;
   campaignName?: string;
   status: TeamStatus;

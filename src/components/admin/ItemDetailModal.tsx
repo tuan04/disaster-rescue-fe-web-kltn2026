@@ -65,9 +65,9 @@ export default function ItemDetailModal({
           <div className="flex items-center justify-between py-2">
             <span className="flex items-center gap-1.5 text-text-muted">
               <FaFingerprint className="text-secondary" />
-              <span>Mã định danh (ID):</span>
+              <span>Mã vật phẩm:</span>
             </span>
-            <span className="font-mono font-medium text-text">{item.id}</span>
+            <span className="font-mono font-medium text-text">{item.code || "Chưa có mã"}</span>
           </div>
 
           <div className="flex items-center justify-between py-2">

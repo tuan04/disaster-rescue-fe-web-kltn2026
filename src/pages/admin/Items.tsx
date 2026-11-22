@@ -125,7 +125,7 @@ export default function Items() {
         <div>
           <span className="font-semibold text-text">{record.name}</span>
           <div className="mt-0.5 text-[11px] font-mono text-text-muted">
-            ID: {record.id.slice(0, 8)}...
+            {record.code || "Chưa có mã"}
           </div>
         </div>
       ),
@@ -222,7 +222,7 @@ export default function Items() {
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
-              placeholder="Tìm kiếm theo tên vật tư..."
+              placeholder="Tìm kiếm theo mã hoặc tên vật tư..."
               className="h-9 w-full rounded-md border border-slate-300 bg-surface pl-9 pr-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary dark:border-white/10"
             />
             <FaSearch

@@ -1,5 +1,6 @@
 export interface UserIDAndNameResponse {
   id: string;
+  code: string;
   name: string;
 }
 
@@ -11,6 +12,7 @@ export type VerifiedStatus = "PENDING" | "VERIFIED" | "REJECTED";
 
 export interface UserListResponse {
   id: string;
+  code: string;
   phone: string;
   fullName: string;
   avatarUrl?: string | null;
@@ -67,6 +69,7 @@ export interface AdminUserRequest {
 
 export interface AdminUserResponse {
   id: string;
+  code: string;
   phone: string;
   fullName: string;
   sex: SexEnum;

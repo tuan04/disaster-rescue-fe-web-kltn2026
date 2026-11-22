@@ -142,7 +142,7 @@ export default function Users() {
                 </span>
               </div>
               <span className="font-mono text-xs text-slate-400">
-                {record.id.slice(0, 8)}...
+                {record.code || "Chưa có mã"}
               </span>
             </div>
           </div>
@@ -330,7 +330,7 @@ export default function Users() {
                 />
                 <input
                   type="text"
-                  placeholder="Họ tên, SĐT, số CCCD..."
+                  placeholder="Mã người dùng, họ tên, SĐT, số CCCD..."
                   value={filter.keyword || ""}
                   onChange={(e) => {
                     setFilter((prev) => ({ ...prev, keyword: e.target.value }));

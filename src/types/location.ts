@@ -1,5 +1,6 @@
 export interface Location {
   id: string;
+  code: string;
   name: string;
 }
 
@@ -12,6 +13,7 @@ export interface GeoJsonPolygon {
 
 export interface LocationPageResponse {
   id: string;
+  code: string;
   userId: string | null;
   name: string;
   boundary: GeoJsonPolygon | null;

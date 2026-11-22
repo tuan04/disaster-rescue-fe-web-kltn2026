@@ -21,6 +21,7 @@ export interface RescueAssignmentRequest {
 export interface AssignmentResponse {
   id: string;
   requestId: string;
+  requestCode: string;
   campaignTeamId: string;
   assignedTeamName: string;
   leaderPhone: string;

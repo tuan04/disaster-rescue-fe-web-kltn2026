@@ -159,9 +159,9 @@ export default function RescueTeamDetailModal({
             {/* Information Grid */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg bg-slate-50 p-4 border border-slate-200/60 text-sm">
               <div>
-                <span className="text-xs text-slate-400 block">Mã đội cứu hộ (UUID)</span>
+                <span className="text-xs text-slate-400 block">Mã đội cứu hộ</span>
                 <span className="font-mono text-xs text-slate-700 select-all">
-                  {team.id}
+                  {team.code || "Chưa có mã"}
                 </span>
               </div>
 

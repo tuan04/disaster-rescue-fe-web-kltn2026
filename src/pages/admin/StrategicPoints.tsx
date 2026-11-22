@@ -209,6 +209,9 @@ export default function StrategicPoints() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-900">{record.name}</span>
+            {(record.raw.pointType === "WARE_HOUSE" || record.raw.pointType === "SAFE_ZONE" || record.raw.pointType === "HAZARD") && (
+              <div className="mt-1 font-mono text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
+            )}
                 {record.subTypeLabel && (
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                     {record.subTypeLabel}

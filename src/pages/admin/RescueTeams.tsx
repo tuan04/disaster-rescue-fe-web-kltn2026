@@ -156,6 +156,9 @@ export default function RescueTeams() {
           <span className="font-semibold text-text block text-sm">
             {record.teamName}
           </span>
+          <span className="mt-1 block font-mono text-xs text-slate-500 select-all">
+            {record.code || "Chưa có mã"}
+          </span>
           <span className="text-xs text-sky-700 bg-sky-50 px-2 py-0.5 rounded font-medium inline-block mt-1">
             {record.campaignName || "Chưa gắn chiến dịch"}
           </span>
@@ -314,7 +317,7 @@ export default function RescueTeams() {
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Tên đội, đội trưởng, SĐT..."
+                  placeholder="Mã đội, tên đội, đội trưởng, SĐT..."
                   value={keyword}
                   onChange={(e) => {
                     setKeyword(e.target.value);

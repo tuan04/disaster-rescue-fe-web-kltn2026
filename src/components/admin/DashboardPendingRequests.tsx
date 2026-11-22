@@ -16,7 +16,7 @@ const levels = {
 
 function toRow(point: SosPoint): RescueRequestRow {
   return {
-    key: point.id, id: point.id, address: point.address || "Chưa có địa chỉ",
+    key: point.id, id: point.id, code: point.detail.code, address: point.address || "Chưa có địa chỉ",
     latitude: point.latitude, longitude: point.longitude, createdAt: point.createdAt,
     reporterPhone: point.detail.reporterPhone || "", content: point.detail.content || "Chưa có mô tả",
     emergencyLevel: point.detail.emergencyLevel, source: point.detail.source,
@@ -88,9 +88,9 @@ export default function DashboardPendingRequests({ total }: { total?: number }) 
           const meta = levels[row.emergencyLevel];
           const validLocation = hasCoordinates(row);
           return <article key={row.id} className={`rounded-xl border p-3.5 ${row.emergencyLevel === "HIGH" ? "border-red-200 bg-red-50/30" : "border-slate-200"}`}>
-            <button type="button" onClick={() => setDetail(row)} className="flex w-full items-start gap-3 text-left" aria-label={`Xem yêu cầu ${row.id}`}>
+            <button type="button" onClick={() => setDetail(row)} className="flex w-full items-start gap-3 text-left" aria-label={`Xem yêu cầu ${row.code || "Chưa có mã"}`}>
               <span className="rounded-xl bg-sky-50 p-3 text-sky-800"><FiActivity size={23} /></span>
-              <span className="min-w-0 flex-1"><span title={row.id} className="font-bold">#{row.id.slice(0, 8)}</span><span className="mt-1 line-clamp-2 break-words text-sm">{row.content}</span></span>
+              <span className="min-w-0 flex-1"><span title={row.code} className="font-bold">#{row.code || "Chưa có mã"}</span><span className="mt-1 line-clamp-2 break-words text-sm">{row.content}</span></span>
               <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold ${meta?.className ?? "bg-slate-100 text-slate-600"}`}><FiZap />{meta?.label ?? "Chưa đánh giá"}</span><FiChevronRight className="shrink-0 text-slate-400" />
             </button>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">

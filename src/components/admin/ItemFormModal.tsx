@@ -120,6 +120,11 @@ export default function ItemFormModal({
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {item && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+            Mã vật phẩm: <span className="font-mono font-semibold select-all">{item.code || "Chưa có mã"}</span>
+          </div>
+        )}
         {/* Tên vật tư */}
         <div>
           <label className="mb-1 block text-xs font-semibold text-text">

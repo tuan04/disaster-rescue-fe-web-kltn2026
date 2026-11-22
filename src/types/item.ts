@@ -22,6 +22,7 @@ export const itemUnitList: { value: ItemUnit; label: string }[] = [
 
 export interface ItemResponse {
   id: string;
+  code: string;
   name: string;
   imageUrl?: string | null;
   unit: ItemUnit;

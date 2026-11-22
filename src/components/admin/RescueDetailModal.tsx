@@ -27,6 +27,7 @@ import type { EmergencyLevel, MapPointDetailRes, RequestSource } from "@/types/m
 export interface RescueRequestRow {
   key: string;
   id: string;
+  code: string;
   address: string;
   latitude: number;
   longitude: number;
@@ -165,7 +166,7 @@ export default function RescueDetailModal({
                 </StatusTag>
               </div>
               <span className="text-xs opacity-80">
-                Mã yêu cầu: <code className="font-mono font-semibold">{rescue.id}</code>
+                Mã yêu cầu: <code className="font-mono font-semibold">{rescue.code || "Chưa có mã"}</code>
               </span>
             </div>
           </div>

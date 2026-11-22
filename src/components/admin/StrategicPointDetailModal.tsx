@@ -102,6 +102,9 @@ export default function StrategicPointDetailModal({
               <h3 className="text-base font-bold text-slate-900">
                 {point.name}
               </h3>
+              {(point.raw.pointType === "WARE_HOUSE" || point.raw.pointType === "SAFE_ZONE" || point.raw.pointType === "HAZARD") && (
+                <div className="mt-1 text-xs text-slate-500">{point.raw.pointType === "WARE_HOUSE" ? "Mã kho" : point.raw.pointType === "SAFE_ZONE" ? "Mã điểm an toàn" : "Mã báo cáo nguy hiểm"}: <span className="font-mono select-all">{point.raw.detail.code || "Chưa có mã"}</span></div>
+              )}
               <div className="mt-0.5 flex items-center gap-2">
                 <span className="text-xs font-medium text-slate-500">
                   {pointTypeLabel[point.pointType]}

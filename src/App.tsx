@@ -18,6 +18,7 @@ import StrategicPoints from '@/pages/admin/StrategicPoints';
 import ZoneManagement from '@/pages/admin/ZoneManagement';
 import SocialFeeds from '@/pages/admin/SocialFeeds';
 import RescueTeams from '@/pages/admin/RescueTeams';
+import Campaigns from '@/pages/admin/Campaigns';
 import Items from '@/pages/admin/Items';
 import Warehouses from '@/pages/admin/Warehouses';
 import { login, finishAuthInitialization } from '@/store/authSlice';
@@ -100,6 +101,7 @@ const router = createBrowserRouter([
       { path: 'warehouses', element: <Warehouses /> },
       { path: 'items', element: <Items /> },
       { path: 'rescue-teams', element: <RescueTeams /> },
+      { path: 'campaigns', element: <Campaigns /> },
       { path: 'zones', element: <ZoneManagement /> },
       { path: 'social-feeds', element: <SocialFeeds /> },
     ],

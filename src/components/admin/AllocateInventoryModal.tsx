@@ -216,7 +216,7 @@ export default function AllocateInventoryModal({
               <option value="">-- Tất cả chiến dịch đang diễn ra --</option>
               {campaigns.map((camp) => (
                 <option key={camp.id} value={camp.id}>
-                  {camp.name}
+                  {camp.code ? `${camp.code} — ${camp.name}` : camp.name}
                 </option>
               ))}
             </select>

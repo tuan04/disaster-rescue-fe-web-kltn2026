@@ -4,13 +4,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
-import LandingLayout from '@/layouts/LandingLayout';
 import MapLayout from '@/layouts/MapLayout';
 import AdminLayout from '@/layouts/AdminLayout';
 
-import Home from '@/pages/public/Home';
-import About from '@/pages/public/About';
 import MapPage from '@/pages/public/MapPage';
+import LoginPage from '@/pages/auth/LoginPage';
 import Dashboard from '@/pages/admin/Dashboard';
 import Users from '@/pages/admin/Users';
 import Reports from '@/pages/admin/Reports';
@@ -45,7 +43,6 @@ function AuthBootstrap() {
 
         if (!isMounted) return;
 
-
         if (!response?.accessToken) return;
 
         dispatch(
@@ -74,16 +71,15 @@ function AuthBootstrap() {
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <LandingLayout />,
+    element: <MapLayout />,
     children: [
-      { index: true, element: <Home /> },
-      { path: 'about', element: <About /> },
+      { index: true, element: <MapPage /> },
+      { path: 'map', element: <MapPage /> },
     ],
   },
   {
-    path: '/map',
-    element: <MapLayout />,
-    children: [{ index: true, element: <MapPage /> }],
+    path: '/login',
+    element: <LoginPage />,
   },
   {
     path: '/admin',

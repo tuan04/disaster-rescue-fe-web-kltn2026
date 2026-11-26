@@ -4,13 +4,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
-import LandingLayout from '@/layouts/LandingLayout';
 import MapLayout from '@/layouts/MapLayout';
 import AdminLayout from '@/layouts/AdminLayout';
 
-import Home from '@/pages/public/Home';
-import About from '@/pages/public/About';
 import MapPage from '@/pages/public/MapPage';
+import LoginPage from '@/pages/auth/LoginPage';
 import Dashboard from '@/pages/admin/Dashboard';
 import Users from '@/pages/admin/Users';
 import Reports from '@/pages/admin/Reports';
@@ -18,6 +16,7 @@ import StrategicPoints from '@/pages/admin/StrategicPoints';
 import ZoneManagement from '@/pages/admin/ZoneManagement';
 import SocialFeeds from '@/pages/admin/SocialFeeds';
 import RescueTeams from '@/pages/admin/RescueTeams';
+import Campaigns from '@/pages/admin/Campaigns';
 import Items from '@/pages/admin/Items';
 import Warehouses from '@/pages/admin/Warehouses';
 import { login, finishAuthInitialization } from '@/store/authSlice';
@@ -43,7 +42,6 @@ function AuthBootstrap() {
         const response = await refreshToken();
 
         if (!isMounted) return;
-
 
         if (!response?.accessToken) return;
 
@@ -73,16 +71,15 @@ function AuthBootstrap() {
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <LandingLayout />,
+    element: <MapLayout />,
     children: [
-      { index: true, element: <Home /> },
-      { path: 'about', element: <About /> },
+      { index: true, element: <MapPage /> },
+      { path: 'map', element: <MapPage /> },
     ],
   },
   {
-    path: '/map',
-    element: <MapLayout />,
-    children: [{ index: true, element: <MapPage /> }],
+    path: '/login',
+    element: <LoginPage />,
   },
   {
     path: '/admin',
@@ -100,6 +97,7 @@ const router = createBrowserRouter([
       { path: 'warehouses', element: <Warehouses /> },
       { path: 'items', element: <Items /> },
       { path: 'rescue-teams', element: <RescueTeams /> },
+      { path: 'campaigns', element: <Campaigns /> },
       { path: 'zones', element: <ZoneManagement /> },
       { path: 'social-feeds', element: <SocialFeeds /> },
     ],

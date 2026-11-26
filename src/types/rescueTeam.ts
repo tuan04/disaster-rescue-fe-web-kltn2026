@@ -2,8 +2,17 @@ export type TeamStatus = "READY" | "BUSY" | "OFFLINE" | "DISBANDED";
 
 export type TeamApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 
+export interface UpdateCampaignRequest {
+  name: string;
+  startDate: string;
+  endDate?: string;
+  clearEndDate?: boolean;
+  status: "ACTIVE" | "CLOSED";
+}
+
 export interface CampaignResponse {
   id: string;
+  code: string;
   name: string;
   description?: string;
   startDate?: string;

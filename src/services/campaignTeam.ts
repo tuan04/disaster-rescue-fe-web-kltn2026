@@ -3,6 +3,7 @@ import type { ApiResponse, PageResponse } from "@/types/response";
 import type { TeamLocation } from "@/types/teamLocation";
 import type {
   CampaignResponse,
+  UpdateCampaignRequest,
   CreateTeamByAdminRequest,
   TeamFilterParams,
   TeamResponse,
@@ -147,4 +148,26 @@ export const getActiveCampaigns = async (): Promise<CampaignResponse[]> => {
     console.error("Error fetching active campaigns:", error);
     return [];
   }
+};
+
+export const createCampaign = async (request: { name: string; startDate: string }): Promise<CampaignResponse> => {
+  const response = await post<ApiResponse<CampaignResponse>>("/v1/campaigns", request);
+  if (!response.success || !response.data?.id) throw new Error(response.message || "Không thể tạo chiến dịch");
+  return response.data;
+};
+
+export const getCampaigns = async (keyword: string, page: number, size: number, signal?: AbortSignal): Promise<PageResponse<CampaignResponse>> => {
+  const response = await get<ApiResponse<PageResponse<CampaignResponse>>>("/v1/campaigns", {
+    params: { keyword: keyword.trim() || undefined, page, size }, signal,
+  });
+  if (!response.success || !Array.isArray(response.data?.content)) {
+    throw new Error(response.message || "Không tải được danh sách chiến dịch");
+  }
+  return response.data;
+};
+
+export const updateCampaign = async (id: string, request: UpdateCampaignRequest): Promise<CampaignResponse> => {
+  const response = await patch<ApiResponse<CampaignResponse>>(`/v1/campaigns/${id}`, request);
+  if (!response.success || !response.data?.id) throw new Error(response.message || "Không thể cập nhật chiến dịch");
+  return response.data;
 };

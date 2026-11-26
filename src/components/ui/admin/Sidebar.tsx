@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
   FaBoxes,
+  FaFlag,
   FaFileAlt,
   FaHandsHelping,
   FaHome,
@@ -23,6 +24,7 @@ const navItems = [
   { key: "strategic-points", label: "Điểm chiến lược", path: "/admin/strategic-points", icon: FaMapMarkedAlt },
   { key: "warehouses", label: "Quản lý kho cứu trợ", path: "/admin/warehouses", icon: FaWarehouse },
   { key: "items", label: "Danh mục vật tư", path: "/admin/items", icon: FaBoxes },
+  { key: "campaigns", label: "Quản lý chiến dịch", path: "/admin/campaigns", icon: FaFlag },
   { key: "rescue-teams", label: "Quản lý đội cứu hộ", path: "/admin/rescue-teams", icon: FaHandsHelping },
   { key: "users", label: "Quản lý người dùng", path: "/admin/users", icon: FaUsers },
   { key: "reports", label: "Yêu cầu cứu hộ SOS", path: "/admin/reports", icon: FaFileAlt },

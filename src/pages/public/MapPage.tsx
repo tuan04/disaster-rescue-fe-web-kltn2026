@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FaClock, FaFilter, FaHome } from "react-icons/fa";
+import { FaClock, FaFilter, FaShieldAlt, FaSignInAlt } from "react-icons/fa";
 import { FaLocationCrosshairs } from "react-icons/fa6";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import RescueMap from "@/components/map/RescueMap";
@@ -263,13 +263,23 @@ export default function MapPage() {
 
   return (
     <div className="relative h-full w-full bg-slate-100">
-      <Button
-        className="absolute left-2 top-2 z-1000 gap-2 bg-secondary/50! text-primary! shadow-lg backdrop-blur-sm hover:bg-secondary/80!"
-        onClick={() => navigate("/")}
-      >
-        <FaHome />
-        <span>Quay về trang chủ</span>
-      </Button>
+      {!isAuthenticated ? (
+        <Button
+          className="absolute left-2 top-2 z-1000 gap-2 bg-secondary/90! text-white! shadow-lg backdrop-blur-sm hover:bg-secondary!"
+          onClick={() => navigate("/login")}
+        >
+          <FaSignInAlt />
+          <span>Đăng nhập</span>
+        </Button>
+      ) : canDispatch ? (
+        <Button
+          className="absolute left-2 top-2 z-1000 gap-2 bg-primary! text-white! shadow-lg backdrop-blur-sm hover:bg-primary/90!"
+          onClick={() => navigate("/admin")}
+        >
+          <FaShieldAlt />
+          <span>Trang quản trị</span>
+        </Button>
+      ) : null}
 
       <div className="absolute right-2 top-2 z-1000 flex flex-col gap-3">
         <Popover

@@ -13,6 +13,7 @@ export function useNotificationSocket() {
   const userId = useSelector((state: RootState) =>
     state.auth.isAuthenticated ? state.auth.user?.id : undefined);
   const seenSos = useRef(new Set<string>());
+  const role = useSelector((state: RootState) => state.auth.user?.role);
 
   useEffect(() => {
     let disposed = false;
@@ -33,6 +34,24 @@ export function useNotificationSocket() {
       onConnect: () => {
         if (disposed) return;
         if (userId) {
+          if (role === 'ADMIN' || role === 'COORDINATOR') {
+            client.subscribe('/topic/operations/rescue-notifications', frame => {
+              if (disposed) return;
+              try {
+                const event = JSON.parse(frame.body);
+                if (!event || !['RESCUE_ACCEPTED', 'RESCUE_REJECTED'].includes(event.type) || typeof event.id !== 'string') return;
+                toast(typeof event.content === 'string' ? event.content : 'Nhiệm vụ cứu hộ đã cập nhật', {
+                  id: `${event.type}-${event.id}`, duration: 6000,
+                });
+                refresh('dashboard');
+                refresh('rescue-assignments');
+                refresh('mapPoints');
+                refresh('mapPointDetail');
+              } catch (error) {
+                console.error('[Socket] Invalid rescue notification', error);
+              }
+            });
+          }
           client.subscribe('/topic/map/sos', frame => {
             if (disposed) return;
             try {
@@ -91,5 +110,5 @@ export function useNotificationSocket() {
       void client.deactivate();
       queryClient.removeQueries({ queryKey: liveKey, exact: true });
     };
-  }, [queryClient, userId]);
+  }, [queryClient, userId, role]);
 }

@@ -149,7 +149,7 @@ export default function CreateRescueTeamModal({
               <option value="">-- Chọn chiến dịch đang hoạt động --</option>
               {campaigns.map((camp) => (
                 <option key={camp.id} value={camp.id}>
-                  {camp.name}
+                  {camp.code ? `${camp.code} — ${camp.name}` : camp.name}
                 </option>
               ))}
             </select>

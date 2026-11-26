@@ -345,7 +345,7 @@ export default function RescueTeams() {
                 <option value="">Tất cả chiến dịch</option>
                 {campaigns.map((camp) => (
                   <option key={camp.id} value={camp.id}>
-                    {camp.name}
+                    {camp.code ? `${camp.code} — ${camp.name}` : camp.name}
                   </option>
                 ))}
               </select>

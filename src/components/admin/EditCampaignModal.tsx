@@ -3,9 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/common/Modal";
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import { updateCampaign } from "@/services/campaignTeam";
 import type { CampaignResponse, UpdateCampaignRequest } from "@/types/rescueTeam";
+import FormField from "@/components/ui/common/FormField";
 
 export default function EditCampaignModal({ campaign, onClose }: {
   campaign: CampaignResponse;
@@ -52,26 +53,26 @@ export default function EditCampaignModal({ campaign, onClose }: {
       <p className="rounded-lg bg-slate-50 p-3 text-sm">Mã chiến dịch: <span className="font-mono font-semibold select-all">{campaign.code || "Chưa có mã"}</span></p>
       <fieldset disabled={mutation.isPending} className="space-y-4">
         <label className="block text-sm font-semibold">Tên chiến dịch
-          <input required maxLength={255} value={name} onChange={event => setName(event.target.value)} className={inputClass} />
+          <FormField required maxLength={255} value={name} onChange={event => setName(event.target.value)} className={inputClass} />
         </label>
         <label className="block text-sm font-semibold">Ngày bắt đầu
-          <input required type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className={inputClass} />
+          <FormField required type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className={inputClass} />
         </label>
         <label className="block text-sm font-semibold">Ngày kết thúc (không bắt buộc)
-          <input type="date" min={startDate || undefined} value={endDate} onChange={event => setEndDate(event.target.value)} className={inputClass} />
+          <FormField type="date" min={startDate || undefined} value={endDate} onChange={event => setEndDate(event.target.value)} className={inputClass} />
           <span className="mt-1 block text-xs font-normal text-slate-500">Để trống để xóa ngày kết thúc đã đặt.</span>
         </label>
         <label className="block text-sm font-semibold">Trạng thái
-          <select value={status} onChange={event => setStatus(event.target.value as "ACTIVE" | "CLOSED")} className={inputClass}>
+          <FormField as="select" value={status} onChange={event => setStatus(event.target.value as "ACTIVE" | "CLOSED")} className={inputClass}>
             <option value="ACTIVE">Đang hoạt động</option>
             <option value="CLOSED">Đã kết thúc</option>
-          </select>
+          </FormField>
         </label>
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <div className="flex justify-end gap-2">
-        <AdminButton onClick={onClose} disabled={mutation.isPending}>Hủy</AdminButton>
-        <AdminButton type="submit" variant="primary" disabled={mutation.isPending}>{mutation.isPending ? "Đang lưu…" : "Lưu thay đổi"}</AdminButton>
+        <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
+        <Button type="submit" variant="primary" disabled={mutation.isPending}>{mutation.isPending ? "Đang lưu…" : "Lưu thay đổi"}</Button>
       </div>
     </form>
   </Modal>;

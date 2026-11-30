@@ -8,6 +8,7 @@ import {
 import type { EmergencyLevel, MapPointDetailRes } from "@/types/mapPoint";
 import { formatDateTime } from "@/utils/date";
 import type { ReactNode } from "react";
+import Tag, { type TagTone } from "@/components/ui/common/Tag";
 
 interface PointDetailProps {
   point: MapPointDetailRes | null;
@@ -16,10 +17,10 @@ interface PointDetailProps {
   className?: string;
 }
 
-const emergencyLevelBadgeClassName: Record<EmergencyLevel, string> = {
-  LOW: "bg-success/10 text-success ring-success/20",
-  MEDIUM: "bg-warning/10 text-amber-700 ring-warning/20",
-  HIGH: "bg-danger/10 text-danger ring-danger/20",
+const emergencyLevelTone: Record<EmergencyLevel, TagTone> = {
+  LOW: "success",
+  MEDIUM: "warning",
+  HIGH: "danger",
 };
 
 const getGoogleMapsDirectionsUrl = (latitude: number, longitude: number) =>
@@ -164,11 +165,9 @@ function AddressRow({ point }: { point: MapPointDetailRes }) {
 
 function EmergencyLevelBadge({ level }: { level: EmergencyLevel }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${emergencyLevelBadgeClassName[level]}`}
-    >
+    <Tag tone={emergencyLevelTone[level]}>
       {emergencyLevelLabel[level]}
-    </span>
+    </Tag>
   );
 }
 

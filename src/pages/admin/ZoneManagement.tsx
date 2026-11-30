@@ -9,16 +9,13 @@ import {
   FaEye,
   FaEdit,
   FaPlus,
-  FaCompass,
 } from "react-icons/fa";
 
 import {
-  AdminButton,
-  AdminCard,
   DataTable,
   type DataTableColumn,
-  StatusTag,
 } from "@/components/ui/admin/AdminUi";
+import Section from "@/components/ui/common/Section";
 import CreateZoneModal from "@/components/admin/CreateZoneModal";
 import EditZoneModal from "@/components/admin/EditZoneModal";
 import ZoneDetailModal from "@/components/admin/ZoneDetailModal";
@@ -30,6 +27,11 @@ import {
   type LocationPageResponse,
   type LocationStatus,
 } from "@/types/location";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
+import PageTitle from "@/components/ui/common/PageTitle";
+import Pagination from "@/components/ui/common/Pagination";
+import Tag from "@/components/ui/common/Tag";
 
 interface ZoneTableRow extends LocationPageResponse {
   key: string;
@@ -183,39 +185,42 @@ export default function ZoneManagement() {
           label: record.status,
           tone: "default",
         };
-        return <StatusTag tone={meta.tone}>{meta.label}</StatusTag>;
+        return <Tag tone={meta.tone}>{meta.label}</Tag>;
       },
     },
     {
       key: "isActive",
       title: "Kích hoạt",
       render: (record) => (
-        <StatusTag tone={record.isActive ? "success" : "default"}>
+        <Tag tone={record.isActive ? "success" : "default"}>
           {record.isActive ? "Đang bật" : "Tạm tắt"}
-        </StatusTag>
+        </Tag>
       ),
     },
     {
       key: "action",
       title: "Thao tác",
+      className: "text-right",
       render: (record) => (
-        <div className="flex items-center gap-1">
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEye size={13} />}
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-primary hover:bg-slate-100 hover:text-primary/80"
+            icon={<FaEye size={14} />}
             onClick={() => setSelectedZone(record)}
-          >
-            Xem
-          </AdminButton>
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEdit size={12} />}
+            title="Xem chi tiết"
+            aria-label="Xem chi tiết"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+            icon={<FaEdit size={14} />}
             onClick={() => setEditZone(record)}
-          >
-            Chỉnh sửa
-          </AdminButton>
+            title="Chỉnh sửa"
+            aria-label="Chỉnh sửa"
+          />
         </div>
       ),
     },
@@ -224,59 +229,36 @@ export default function ZoneManagement() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-title font-bold text-text flex items-center gap-2.5">
-            <FaLayerGroup className="text-secondary" />
-            <span>Quản lý khu vực (Zone Management)</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Theo dõi phân quyền quản trị viên phụ trách và trạng thái điều phối cứu hộ theo từng khu vực.
-          </p>
-        </div>
+      <PageTitle
+        title="Quản lý khu vực"
+        subtitle="Theo dõi phân quyền quản trị viên phụ trách và trạng thái điều phối cứu hộ theo từng khu vực."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<FaRedo className={isFetching ? "animate-spin" : ""} />}
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              Làm mới
+            </Button>
 
-        <div className="flex items-center gap-2">
-          <AdminButton
-            variant="outline"
-            size="sm"
-            icon={<FaRedo className={isFetching ? "animate-spin" : ""} />}
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            Làm mới
-          </AdminButton>
-
-          <AdminButton
-            variant="primary"
-            size="sm"
-            icon={<FaPlus size={12} />}
-            onClick={() => setCreateModalOpen(true)}
-          >
-            Tạo khu vực
-          </AdminButton>
-        </div>
-      </div>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<FaPlus size={12} />}
+              onClick={() => setCreateModalOpen(true)}
+            >
+              Tạo khu vực
+            </Button>
+          </>
+        }
+      />
 
       {/* Filter Card */}
-      <AdminCard>
+      <Section>
         <div className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="text-sm font-semibold text-text flex items-center gap-2">
-              <FaCompass className="text-secondary" />
-              <span>Bộ lọc dữ liệu khu vực</span>
-            </span>
-
-            {(statusFilter !== "ALL" || activeFilter !== "ALL" || userIdFilter.trim()) && (
-              <button
-                type="button"
-                onClick={handleResetFilter}
-                className="text-xs font-medium text-danger hover:underline"
-              >
-                Đặt lại bộ lọc
-              </button>
-            )}
-          </div>
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {/* User Filter Dropdown */}
             <div>
@@ -284,7 +266,7 @@ export default function ZoneManagement() {
                 Người quản trị hệ thống
               </label>
               <div className="relative">
-                <select
+                <FormField as="select"
                   value={userIdFilter}
                   onChange={(e) => {
                     setUserIdFilter(e.target.value);
@@ -302,7 +284,7 @@ export default function ZoneManagement() {
                   {userIdFilter && !allUserOptions.some((u) => u.id === userIdFilter) && (
                     <option value={userIdFilter}>Người quản trị đang chọn</option>
                   )}
-                </select>
+                </FormField>
               </div>
             </div>
 
@@ -311,7 +293,7 @@ export default function ZoneManagement() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái vận hành
               </label>
-              <select
+              <FormField as="select"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as LocationStatus | "ALL");
@@ -324,7 +306,7 @@ export default function ZoneManagement() {
                 <option value="ISOLATE">Bị cô lập</option>
                 <option value="OVERLOADED">Quá tải cứu hộ</option>
                 <option value="DISABLED">Tạm dừng vận hành</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Active Filter */}
@@ -332,7 +314,7 @@ export default function ZoneManagement() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Kích hoạt hệ thống
               </label>
-              <select
+              <FormField as="select"
                 value={activeFilter}
                 onChange={(e) => {
                   setActiveFilter(e.target.value as "ALL" | "TRUE" | "FALSE");
@@ -343,22 +325,29 @@ export default function ZoneManagement() {
                 <option value="ALL">Tất cả</option>
                 <option value="TRUE">Đang bật</option>
                 <option value="FALSE">Tạm tắt</option>
-              </select>
+              </FormField>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-slate-400">
-              Tổng số bản ghi: <strong className="text-text">{totalElements}</strong> khu vực
-            </span>
-          </div>
+          {(statusFilter !== "ALL" || activeFilter !== "ALL" || userIdFilter.trim()) && (
+            <div className="flex justify-end">
+              <Button
+                variant="unstyled"
+                type="button"
+                onClick={handleResetFilter}
+                className="text-xs font-medium text-danger hover:underline"
+              >
+                Đặt lại bộ lọc
+              </Button>
+            </div>
+          )}
         </div>
-      </AdminCard>
+      </Section>
 
       {/* Main Table Card */}
-      <AdminCard>
+      <Section padding="none" className="overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+          <div className="flex flex-col items-center justify-center px-5 py-16 text-slate-400">
             <FaRedo className="animate-spin text-2xl text-secondary" />
             <p className="mt-3 text-sm">Đang tải danh sách khu vực điều phối...</p>
           </div>
@@ -371,14 +360,14 @@ export default function ZoneManagement() {
             <p className="mt-1 text-sm text-slate-500 max-w-sm">
               {error instanceof Error ? error.message : "Vui lòng kiểm tra lại kết nối hoặc thử lại."}
             </p>
-            <AdminButton
+            <Button
               variant="outline"
               size="sm"
               className="mt-4"
               onClick={() => refetch()}
             >
               Thử lại
-            </AdminButton>
+            </Button>
           </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -389,66 +378,35 @@ export default function ZoneManagement() {
             <p className="mt-1 text-sm text-slate-400 max-w-sm">
               Không có bản ghi khu vực nào khớp với điều kiện lọc hiện tại.
             </p>
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={handleResetFilter}
               className="mt-3 text-xs font-semibold text-secondary hover:underline"
             >
               Xóa bộ lọc
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             <DataTable columns={columns} rows={rows} />
 
-            {/* Pagination Controls */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>Số dòng mỗi trang:</span>
-                <select
-                  value={size}
-                  onChange={(e) => {
-                    setSize(Number(e.target.value));
-                    setPage(0);
-                  }}
-                  className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-text outline-none"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-                <span className="ml-2">
-                  Hiển thị {rows.length > 0 ? page * size + 1 : 0} -{" "}
-                  {Math.min((page + 1) * size, totalElements)} trên {totalElements} khu vực
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 0 || isLoading}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Trang trước
-                </AdminButton>
-                <span className="text-xs font-medium text-text px-2">
-                  Trang {page + 1} / {totalPages || 1}
-                </span>
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page + 1 >= totalPages || isLoading}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Trang sau
-                </AdminButton>
-              </div>
-            </div>
+            <Pagination
+              page={page}
+              size={size}
+              totalPages={totalPages}
+              totalElements={totalElements}
+              currentCount={rows.length}
+              itemLabel="khu vực"
+              loading={isLoading}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(0);
+              }}
+            />
           </div>
         )}
-      </AdminCard>
+      </Section>
 
       {/* Modal: Chi tiết khu vực & Bản đồ ranh giới */}
       <ZoneDetailModal

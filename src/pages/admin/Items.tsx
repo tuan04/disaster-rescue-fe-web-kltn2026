@@ -12,22 +12,25 @@ import {
 } from "react-icons/fa";
 
 import {
-  AdminButton,
-  AdminCard,
   DataTable,
   type DataTableColumn,
-  StatusTag,
   TableActions,
 } from "@/components/ui/admin/AdminUi";
+import Section from "@/components/ui/common/Section";
 import ItemFormModal from "@/components/admin/ItemFormModal";
 import ItemDetailModal from "@/components/admin/ItemDetailModal";
 import Modal from "@/components/ui/common/Modal";
+import FormField from "@/components/ui/common/FormField";
+import Pagination from "@/components/ui/common/Pagination";
 import { deleteItem, getItems } from "@/services/item";
 import {
   itemUnitLabels,
   type ItemFilterParams,
   type ItemResponse,
 } from "@/types/item";
+import Button from "@/components/ui/common/Button";
+import PageTitle from "@/components/ui/common/PageTitle";
+import Tag from "@/components/ui/common/Tag";
 
 interface ItemTableRow extends ItemResponse {
   key: string;
@@ -37,7 +40,7 @@ export default function Items() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
-  const [size] = useState(10);
+  const [size, setSize] = useState(10);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [debouncedKeyword, setDebouncedKeyword] = useState("");
 
@@ -134,9 +137,9 @@ export default function Items() {
       key: "unit",
       title: "Đơn vị tính",
       render: (record) => (
-        <StatusTag tone="info">
+        <Tag tone="info">
           {itemUnitLabels[record.unit] || record.unit}
-        </StatusTag>
+        </Tag>
       ),
     },
     {
@@ -178,70 +181,66 @@ export default function Items() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-title-md font-bold text-text flex items-center gap-2.5">
-            <FaBoxes className="text-secondary" />
-            <span>Danh mục Vật tư Cứu trợ</span>
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Quản lý các loại nhu yếu phẩm, trang thiết bị y tế và phương tiện cứu trợ trong toàn hệ thống.
-          </p>
-        </div>
+      <PageTitle
+        title="Danh mục Vật tư Cứu trợ"
+        subtitle="Quản lý các loại nhu yếu phẩm, trang thiết bị y tế và phương tiện cứu trợ trong toàn hệ thống."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              icon={<FaWarehouse size={13} className="text-secondary" />}
+              onClick={() => navigate("/admin/warehouses")}
+            >
+              Quản lý kho cứu trợ
+            </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminButton
-            variant="outline"
-            icon={<FaWarehouse size={13} className="text-secondary" />}
-            onClick={() => navigate("/admin/warehouses")}
-          >
-            Quản lý kho cứu trợ
-          </AdminButton>
-
-          <AdminButton
-            variant="primary"
-            icon={<FaPlus size={13} />}
-            onClick={() => {
-              setEditingItem(null);
-              setFormModalOpen(true);
-            }}
-          >
-            Thêm vật tư mới
-          </AdminButton>
-        </div>
-      </div>
+            <Button
+              variant="primary"
+              icon={<FaPlus size={13} />}
+              onClick={() => {
+                setEditingItem(null);
+                setFormModalOpen(true);
+              }}
+            >
+              Thêm vật tư mới
+            </Button>
+          </>
+        }
+      />
 
       {/* Filter and Action Bar */}
-      <AdminCard>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <Section padding="none" className="overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <form
             onSubmit={handleSearchSubmit}
-            className="relative flex flex-1 items-center max-w-md"
+            className="flex flex-1 items-center max-w-md"
           >
-            <input
+            <FormField
               type="text"
+              fieldSize="sm"
+              containerClassName="w-full"
+              icon={<FaSearch size={13} />}
+              rightSlot={
+                searchKeyword ? (
+                  <Button
+                    variant="unstyled"
+                    type="button"
+                    onClick={handleResetSearch}
+                    className="text-xs text-text-muted hover:text-text"
+                  >
+                    Xóa
+                  </Button>
+                ) : undefined
+              }
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               placeholder="Tìm kiếm theo mã hoặc tên vật tư..."
-              className="h-9 w-full rounded-md border border-slate-300 bg-surface pl-9 pr-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary dark:border-white/10"
+              className="bg-surface dark:border-white/10"
             />
-            <FaSearch
-              className="absolute left-3 text-text-muted"
-              size={13}
-            />
-            {searchKeyword && (
-              <button
-                type="button"
-                onClick={handleResetSearch}
-                className="absolute right-2.5 text-xs text-text-muted hover:text-text"
-              >
-                Xóa
-              </button>
-            )}
           </form>
 
           <div className="flex items-center gap-2">
-            <AdminButton
+            <Button
               variant="outline"
               size="sm"
               icon={<FaRedo size={12} />}
@@ -249,22 +248,22 @@ export default function Items() {
               disabled={isLoading}
             >
               Làm mới
-            </AdminButton>
+            </Button>
           </div>
         </div>
 
         {/* Table content */}
-        <div className="mt-4">
+        <div>
           {isLoading ? (
-            <div className="flex h-48 items-center justify-center">
+            <div className="flex h-48 items-center justify-center px-5">
               <span className="text-sm text-text-muted">Đang tải dữ liệu vật tư...</span>
             </div>
           ) : isError ? (
-            <div className="flex h-48 items-center justify-center">
+            <div className="flex h-48 items-center justify-center px-5">
               <span className="text-sm text-danger">Có lỗi khi tải danh sách vật tư. Vui lòng thử lại.</span>
             </div>
           ) : rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
               <FaBoxes className="text-text-muted text-4xl" />
               <p className="mt-2 text-sm font-medium text-text">
                 {debouncedKeyword
@@ -280,38 +279,23 @@ export default function Items() {
           )}
         </div>
 
-        {/* Pagination footer */}
         {totalElements > 0 && (
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-            <span className="text-xs text-text-muted">
-              Hiển thị <span className="font-semibold text-text">{items.length}</span> trên tổng số{" "}
-              <span className="font-semibold text-text">{totalElements}</span> vật tư
-            </span>
-
-            <div className="flex items-center gap-2">
-              <AdminButton
-                variant="outline"
-                size="sm"
-                disabled={page === 0 || isLoading}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-              >
-                Trang trước
-              </AdminButton>
-              <span className="text-xs font-medium text-text px-2">
-                Trang {page + 1} / {totalPages || 1}
-              </span>
-              <AdminButton
-                variant="outline"
-                size="sm"
-                disabled={page + 1 >= totalPages || isLoading}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Trang sau
-              </AdminButton>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            size={size}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            currentCount={items.length}
+            itemLabel="vật tư"
+            loading={isLoading}
+            onPageChange={setPage}
+            onSizeChange={(nextSize) => {
+              setSize(nextSize);
+              setPage(0);
+            }}
+          />
         )}
-      </AdminCard>
+      </Section>
 
       {/* Form Modal (Create / Edit) */}
       <ItemFormModal
@@ -354,15 +338,15 @@ export default function Items() {
               khỏi danh mục hệ thống không?
             </p>
             <div className="flex justify-end gap-2 pt-2">
-              <AdminButton
+              <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setDeletingItem(null)}
                 disabled={deleteMutation.isPending}
               >
                 Hủy
-              </AdminButton>
-              <AdminButton
+              </Button>
+              <Button
                 variant="primary"
                 size="sm"
                 className="bg-danger hover:bg-danger/90"
@@ -370,7 +354,7 @@ export default function Items() {
                 disabled={deleteMutation.isPending}
               >
                 {deleteMutation.isPending ? "Đang xóa..." : "Xác nhận xóa"}
-              </AdminButton>
+              </Button>
             </div>
           </div>
         )}

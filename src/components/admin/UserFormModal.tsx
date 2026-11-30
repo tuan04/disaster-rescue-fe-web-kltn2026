@@ -17,8 +17,10 @@ import {
   FaVenusMars,
 } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
+import FormField from "@/components/ui/common/FormField";
+import Tag from "@/components/ui/common/Tag";
 import { createUserByAdmin, updateUserByAdmin } from "@/services/user";
 import type {
   AccountRole,
@@ -212,7 +214,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             <label className="mb-1 block text-xs font-semibold text-slate-600">
               Họ và tên <span className="text-rose-500">*</span>
             </label>
-            <input
+            <FormField
               type="text"
               required
               maxLength={100}
@@ -224,106 +226,91 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
           </div>
 
           {/* Số điện thoại */}
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Số điện thoại (10 chữ số) <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <FaPhoneAlt
-                size={12}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="tel"
-                required
-                placeholder="0912345678"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 font-mono text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-              />
-            </div>
-          </div>
+          <FormField
+            label={
+              <>
+                Số điện thoại (10 chữ số) <span className="text-rose-500">*</span>
+              </>
+            }
+            labelClassName="text-xs font-semibold text-slate-600"
+            fieldSize="sm"
+            icon={<FaPhoneAlt size={12} />}
+            type="tel"
+            required
+            placeholder="0912345678"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="font-mono text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+          />
 
           {/* Mật khẩu (chỉ hiển thị khi tạo mới) */}
           {!isEdit && (
-            <div className="sm:col-span-2">
-              <div className="mb-1 flex items-center justify-between">
-                <label className="block text-xs font-semibold text-slate-600">
+            <FormField
+              containerClassName="sm:col-span-2"
+              label={
+                <>
                   Mật khẩu đăng nhập <span className="text-rose-500">*</span>
-                </label>
-              </div>
-
-              <div className="relative">
-                <FaLock
-                  size={12}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={8}
-                  maxLength={50}
-                  placeholder="Tối thiểu 8 ký tự (VD: 11111111)"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-10 font-mono text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-                />
-                <button
+                </>
+              }
+              labelClassName="text-xs font-semibold text-slate-600"
+              hint="Mật khẩu tài khoản phải có độ dài từ 8 đến 50 ký tự."
+              fieldSize="sm"
+              icon={<FaLock size={12} />}
+              rightSlot={
+                <Button
+                  variant="unstyled"
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="text-slate-400 hover:text-slate-600"
                   tabIndex={-1}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 >
                   {showPassword ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
-                </button>
-              </div>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Mật khẩu tài khoản phải có độ dài từ 8 đến 50 ký tự.
-              </p>
-            </div>
+                </Button>
+              }
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={8}
+              maxLength={50}
+              placeholder="Tối thiểu 8 ký tự (VD: 11111111)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="font-mono text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            />
           )}
 
           {/* Giới tính */}
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Giới tính <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <FaVenusMars
-                size={12}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <select
-                value={sex}
-                onChange={(e) => setSex(e.target.value as SexEnum)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-              >
-                <option value="MALE">Nam</option>
-                <option value="FEMALE">Nữ</option>
-                <option value="OTHER">Khác</option>
-              </select>
-            </div>
-          </div>
+          <FormField
+            as="select"
+            label={
+              <>
+                Giới tính <span className="text-rose-500">*</span>
+              </>
+            }
+            labelClassName="text-xs font-semibold text-slate-600"
+            fieldSize="sm"
+            icon={<FaVenusMars size={12} />}
+            value={sex}
+            onChange={(e) => setSex(e.target.value as SexEnum)}
+            className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+          >
+            <option value="MALE">Nam</option>
+            <option value="FEMALE">Nữ</option>
+            <option value="OTHER">Khác</option>
+          </FormField>
 
           {/* Ngày sinh */}
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Ngày sinh
-            </label>
-            <div className="relative">
-              <FaBirthdayCake
-                size={12}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="date"
-                max={todayStr}
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-              />
-            </div>
-          </div>
+          <FormField
+            label="Ngày sinh"
+            labelClassName="text-xs font-semibold text-slate-600"
+            fieldSize="sm"
+            icon={<FaBirthdayCake size={12} />}
+            type="date"
+            max={todayStr}
+            value={birthDate}
+            onChange={(e) => setBirthDate(e.target.value)}
+            className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+          />
 
           {/* Avatar URL */}
           <div className="sm:col-span-2">
@@ -345,7 +332,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
                   <span>{fullName ? fullName.slice(-1).toUpperCase() : "U"}</span>
                 )}
               </div>
-              <input
+              <FormField
                 type="url"
                 maxLength={255}
                 placeholder="https://example.com/avatar.jpg"
@@ -371,7 +358,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             <label className="mb-1 block text-xs font-semibold text-slate-600">
               Vai trò tài khoản <span className="text-rose-500">*</span>
             </label>
-            <select
+            <FormField as="select"
               value={role}
               onChange={(e) => setRole(e.target.value as AccountRole)}
               className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-cyan-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -381,7 +368,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
               <option value="LEADER">Đội trưởng cứu hộ</option>
               <option value="COORDINATOR">Điều phối viên</option>
               <option value="ADMIN">Quản trị viên</option>
-            </select>
+            </FormField>
           </div>
 
           {/* Trạng thái xác thực OTP (validated) */}
@@ -389,14 +376,14 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             <label className="mb-1 block text-xs font-semibold text-slate-600">
               Kích hoạt OTP <span className="text-rose-500">*</span>
             </label>
-            <select
+            <FormField as="select"
               value={isValidated ? "true" : "false"}
               onChange={(e) => setIsValidated(e.target.value === "true")}
               className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
             >
               <option value="true">Đã kích hoạt</option>
               <option value="false">Chưa kích hoạt</option>
-            </select>
+            </FormField>
           </div>
 
           {/* Trạng thái khóa / xóa mềm (deleted) */}
@@ -404,14 +391,14 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             <label className="mb-1 block text-xs font-semibold text-slate-600">
               Trạng thái tài khoản <span className="text-rose-500">*</span>
             </label>
-            <select
+            <FormField as="select"
               value={isDeleted ? "true" : "false"}
               onChange={(e) => setIsDeleted(e.target.value === "true")}
               className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
             >
               <option value="false">Bình thường</option>
               <option value="true">Đã khóa</option>
-            </select>
+            </FormField>
           </div>
         </div>
 
@@ -437,39 +424,30 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
               <FaIdCard className="text-amber-700" size={14} />
               <span>Hồ sơ cứu hộ viên / Nhân sự nghiệp vụ</span>
             </div>
-            <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-              Bắt buộc cho vai trò {role}
-            </span>
+            <Tag tone="warning">Bắt buộc cho vai trò {role}</Tag>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {/* Số CCCD */}
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Số CCCD (12 chữ số)
-              </label>
-              <div className="relative">
-                <FaIdCard
-                  size={12}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="text"
-                  maxLength={12}
-                  placeholder="VD: 001201012345"
-                  value={cccdNumber}
-                  onChange={(e) => setCccdNumber(e.target.value.replace(/\D/g, ""))}
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 font-mono text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-                />
-              </div>
-            </div>
+            <FormField
+              label="Số CCCD (12 chữ số)"
+              labelClassName="text-xs font-semibold text-slate-600"
+              fieldSize="sm"
+              icon={<FaIdCard size={12} />}
+              type="text"
+              maxLength={12}
+              placeholder="VD: 001201012345"
+              value={cccdNumber}
+              onChange={(e) => setCccdNumber(e.target.value.replace(/\D/g, ""))}
+              className="font-mono text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            />
 
             {/* Trạng thái duyệt CCCD */}
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái duyệt hồ sơ <span className="text-rose-500">*</span>
               </label>
-              <select
+              <FormField as="select"
                 value={verifiedStatus}
                 onChange={(e) => setVerifiedStatus(e.target.value as VerifiedStatus)}
                 className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -477,7 +455,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
                 <option value="VERIFIED">Đã xác minh</option>
                 <option value="PENDING">Chờ xác minh</option>
                 <option value="REJECTED">Từ chối</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Đội cứu hộ (Chỉ hiển thị thông tin nếu đã thuộc đội, không cho tạo hoặc sửa tại đây) */}
@@ -500,32 +478,26 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             )}
 
             {/* Địa chỉ */}
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Địa chỉ thường trú / Nơi ở hiện tại
-              </label>
-              <div className="relative">
-                <FaMapMarkerAlt
-                  size={12}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="text"
-                  maxLength={1000}
-                  placeholder="VD: 123 Đường Trần Phú, Phường 4, Quận 5, TP.HCM"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-                />
-              </div>
-            </div>
+            <FormField
+              containerClassName="sm:col-span-2"
+              label="Địa chỉ thường trú / Nơi ở hiện tại"
+              labelClassName="text-xs font-semibold text-slate-600"
+              fieldSize="sm"
+              icon={<FaMapMarkerAlt size={12} />}
+              type="text"
+              maxLength={1000}
+              placeholder="VD: 123 Đường Trần Phú, Phường 4, Quận 5, TP.HCM"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            />
 
             {/* Mô tả / Kinh nghiệm */}
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Ghi chú chuyên môn / Kỹ năng cứu nạn
               </label>
-              <textarea
+              <FormField as="textarea"
                 rows={2}
                 maxLength={2000}
                 placeholder="Kỹ năng bơi lội, sơ cấp cứu, lái ca-nô, bằng lái xe tải..."
@@ -540,7 +512,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
 
       {/* FOOTER ACTIONS */}
       <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-        <AdminButton
+        <Button
           type="button"
           variant="outline"
           size="md"
@@ -548,9 +520,9 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
           onClick={onClose}
         >
           Hủy
-        </AdminButton>
+        </Button>
 
-        <AdminButton
+        <Button
           type="submit"
           variant="primary"
           size="md"
@@ -572,7 +544,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             : isEdit
             ? "Lưu thay đổi"
             : "Tạo người dùng"}
-        </AdminButton>
+        </Button>
       </div>
     </form>
   );

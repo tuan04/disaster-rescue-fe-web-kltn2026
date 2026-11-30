@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaCheckCircle } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import GisBoundaryMap from "@/components/admin/GisMap";
 import { createLocation } from "@/services/location";
@@ -13,6 +13,7 @@ import type {
   GeoJsonPolygon,
   LocationStatus,
 } from "@/types/location";
+import FormField from "@/components/ui/common/FormField";
 
 interface CreateZoneModalProps {
   open: boolean;
@@ -131,7 +132,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
               Tên khu vực điều phối <span className="text-danger">*</span>
             </label>
             <div className="relative">
-              <input
+              <FormField
                 type="text"
                 required
                 value={name}
@@ -147,7 +148,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
               Người quản trị phụ trách
             </label>
             <div className="relative">
-              <select
+              <FormField as="select"
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
                 disabled={isLoadingUsers}
@@ -159,7 +160,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
                     {u.name}
                   </option>
                 ))}
-              </select>
+              </FormField>
             </div>
           </div>
 
@@ -168,7 +169,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
               Bán kính ứng cứu (mét)
             </label>
             <div className="relative">
-              <input
+              <FormField
                 type="number"
                 min={100}
                 step={100}
@@ -189,7 +190,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Trạng thái vận hành
             </label>
-            <select
+            <FormField as="select"
               value={status}
               onChange={(e) => setStatus(e.target.value as LocationStatus)}
               className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary"
@@ -198,21 +199,21 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
               <option value="ISOLATE">Bị cô lập</option>
               <option value="OVERLOADED">Quá tải cứu hộ</option>
               <option value="DISABLED">Tạm ngưng vận hành</option>
-            </select>
+            </FormField>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Kích hoạt hệ thống
             </label>
-            <select
+            <FormField as="select"
               value={isActive ? "TRUE" : "FALSE"}
               onChange={(e) => setIsActive(e.target.value === "TRUE")}
               className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary"
             >
               <option value="TRUE">Đang bật</option>
               <option value="FALSE">Tạm tắt</option>
-            </select>
+            </FormField>
           </div>
         </div>
 
@@ -226,7 +227,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
 
         {/* Modal Actions */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
-          <AdminButton
+          <Button
             type="button"
             variant="outline"
             size="sm"
@@ -234,9 +235,9 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
             disabled={mutation.isPending}
           >
             Hủy
-          </AdminButton>
+          </Button>
 
-          <AdminButton
+          <Button
             type="submit"
             variant="primary"
             size="sm"
@@ -244,7 +245,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
             icon={mutation.isPending ? undefined : <FaCheckCircle size={13} />}
           >
             {mutation.isPending ? "Đang tạo..." : "Tạo khu vực"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

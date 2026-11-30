@@ -5,6 +5,7 @@ import { FaEye, FaEyeSlash, FaLock, FaPhoneAlt, FaShieldAlt } from "react-icons/
 import { toast } from "react-hot-toast";
 
 import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
 import { loginApi } from "@/services/auth";
 import { login } from "@/store/authSlice";
 import type { AppDispatch, RootState } from "@/store/store";
@@ -99,58 +100,47 @@ export default function LoginPage() {
         {/* Form */}
         <form className="space-y-4" onSubmit={handleSubmit}>
           {/* Phone Field */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300" htmlFor="phone">
-              Số điện thoại
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                <FaPhoneAlt size={14} />
-              </span>
-              <input
-                id="phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                placeholder="Nhập số điện thoại"
-                value={phone}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)}
-                disabled={isSubmitting}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900/80 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 disabled:opacity-50"
-              />
-            </div>
-          </div>
+          <FormField
+            id="phone"
+            label="Số điện thoại"
+            labelClassName="text-xs font-semibold uppercase tracking-wider text-slate-300"
+            icon={<FaPhoneAlt size={14} />}
+            type="tel"
+            autoComplete="tel"
+            required
+            placeholder="Nhập số điện thoại"
+            value={phone}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)}
+            disabled={isSubmitting}
+            className="h-auto rounded-lg border-slate-700 bg-slate-900/80 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-900/50 disabled:text-slate-400"
+          />
 
           {/* Password Field */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300" htmlFor="password">
-              Mật khẩu
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                <FaLock size={14} />
-              </span>
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                placeholder="Nhập mật khẩu"
-                value={password}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                disabled={isSubmitting}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900/80 py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 disabled:opacity-50"
-              />
-              <button
-                type="button"
+          <FormField
+            id="password"
+            label="Mật khẩu"
+            labelClassName="text-xs font-semibold uppercase tracking-wider text-slate-300"
+            icon={<FaLock size={14} />}
+            rightSlot={
+              <Button
+                variant="unstyled"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-200"
+                className="flex items-center text-slate-400 hover:text-slate-200"
                 tabIndex={-1}
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
               >
                 {showPassword ? <FaEyeSlash size={16} /> : <FaEye size={16} />}
-              </button>
-            </div>
-          </div>
+              </Button>
+            }
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            placeholder="Nhập mật khẩu"
+            value={password}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+            disabled={isSubmitting}
+            className="h-auto rounded-lg border-slate-700 bg-slate-900/80 py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 disabled:bg-slate-900/50 disabled:text-slate-400"
+          />
 
           {/* Error Message */}
           {errorMessage ? (
@@ -163,7 +153,7 @@ export default function LoginPage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-cyan-500 font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:opacity-50"
+            className="w-full bg-cyan-500 font-semibold text-slate-950 hover:bg-cyan-400"
           >
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </Button>

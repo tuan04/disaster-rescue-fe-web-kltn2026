@@ -29,6 +29,7 @@ export interface TeamSummaryResponse {
   vehicles: string[];
   campaignName?: string;
   status?: TeamStatus;
+  approvalStatus?: TeamApprovalStatus;
 }
 
 export interface TeamResponse {

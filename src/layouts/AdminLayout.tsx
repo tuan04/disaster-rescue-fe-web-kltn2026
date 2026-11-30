@@ -7,16 +7,14 @@ export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="relative flex h-screen overflow-hidden bg-background">
       <Sidebar collapsed={collapsed} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Header collapsed={collapsed} onToggleSidebar={() => setCollapsed((value) => !value)} />
 
-        <main className="min-w-0 flex-1 overflow-auto p-4 md:p-6">
-          <div className="min-h-70 rounded-lg bg-surface p-5 shadow-sm ring-1 ring-black/5">
-            <Outlet />
-          </div>
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-auto p-4 md:p-6">
+          <Outlet />
         </main>
       </div>
     </div>

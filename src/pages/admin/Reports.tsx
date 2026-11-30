@@ -9,24 +9,23 @@ import {
   FaExclamationTriangle,
   FaExternalLinkAlt,
   FaEye,
-  FaFilter,
   FaMapMarkerAlt,
   FaMobileAlt,
   FaPhoneAlt,
   FaRedo,
-  FaRobot,
   FaSearch,
   FaShareAlt,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 
 import {
-  AdminButton,
-  AdminCard,
   DataTable,
   type DataTableColumn,
-  StatusTag,
 } from "@/components/ui/admin/AdminUi";
+import Section from "@/components/ui/common/Section";
+import FormField from "@/components/ui/common/FormField";
+import PageTitle from "@/components/ui/common/PageTitle";
+import Pagination from "@/components/ui/common/Pagination";
 import RescueDetailModal, {
   type RescueRequestRow,
 } from "@/components/admin/RescueDetailModal";
@@ -47,6 +46,8 @@ import type {
   RescueRequestListResponse,
   RescueStatus,
 } from "@/types/rescueRequest";
+import Button from "@/components/ui/common/Button";
+import Tag, { type TagTone } from "@/components/ui/common/Tag";
 
 interface SosRequestTableRow extends RescueRequestListResponse {
   key: string;
@@ -74,21 +75,21 @@ const statusToneMeta: Record<
 
 const sourceMeta: Record<
   RequestSource,
-  { label: string; badgeClass: string; icon: typeof FaMobileAlt }
+  { label: string; tone: TagTone; icon: typeof FaMobileAlt }
 > = {
   APP: {
     label: "App SOS",
-    badgeClass: "bg-sky-50 text-sky-700 ring-sky-600/20",
+    tone: "info",
     icon: FaMobileAlt,
   },
   SOCIAL: {
     label: "Mạng xã hội",
-    badgeClass: "bg-purple-50 text-purple-700 ring-purple-600/20",
+    tone: "magenta",
     icon: FaShareAlt,
   },
   SMS: {
     label: "SMS",
-    badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    tone: "success",
     icon: FaCommentDots,
   },
 };
@@ -226,7 +227,7 @@ export default function Reports() {
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-800">
               <span>{code}</span>
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => handleCopy(record.code, "Mã yêu cầu SOS")}
                 disabled={!record.code}
@@ -234,15 +235,12 @@ export default function Reports() {
                 title="Sao chép mã SOS"
               >
                 <FaCopy size={11} />
-              </button>
+              </Button>
             </div>
             <div>
-              <span
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badgeClass}`}
-              >
-                <Icon size={10} />
+              <Tag tone={meta.tone} icon={<Icon size={10} />}>
                 {meta.label}
-              </span>
+              </Tag>
             </div>
           </div>
         );
@@ -263,14 +261,14 @@ export default function Reports() {
             {record.emergencyLevel === "HIGH" && (
               <FaExclamationTriangle className="text-rose-600 animate-pulse" size={12} />
             )}
-            <StatusTag tone={meta.tone}>{meta.label}</StatusTag>
+            <Tag tone={meta.tone}>{meta.label}</Tag>
           </div>
         );
       },
     },
     {
       key: "reporter",
-      title: "Người báo & SĐT",
+      title: "SĐT Người báo",
       className: "w-40",
       render: (record) => {
         const phone = record.reporterPhone || "Chưa có SĐT";
@@ -291,14 +289,14 @@ export default function Reports() {
                 <span className="text-slate-400 italic">Chưa có SĐT</span>
               )}
               {hasPhone && (
-                <button
+                <Button variant="unstyled"
                   type="button"
                   onClick={() => handleCopy(phone, "Số điện thoại")}
                   className="text-slate-400 hover:text-slate-700"
                   title="Sao chép số điện thoại"
                 >
                   <FaCopy size={10} />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -306,33 +304,8 @@ export default function Reports() {
       },
     },
     {
-      key: "content",
-      title: "Nội dung cứu hộ & Đánh giá AI",
-      className: "min-w-[260px] max-w-[380px]",
-      render: (record) => {
-        return (
-          <div className="flex flex-col gap-1.5">
-            <p className="line-clamp-2 text-xs text-slate-800" title={record.content}>
-              {record.content || <span className="italic text-slate-400">Không có mô tả</span>}
-            </p>
-            {record.aiEvaluation && (
-              <div
-                className="flex items-start gap-1 rounded bg-amber-50/80 p-1.5 text-[11px] text-amber-900 border border-amber-200/60 line-clamp-2"
-                title={`AI Đánh giá: ${record.aiEvaluation}`}
-              >
-                <FaRobot className="shrink-0 text-amber-600 mt-0.5" size={11} />
-                <span className="truncate">
-                  <strong className="font-semibold">AI:</strong> {record.aiEvaluation}
-                </span>
-              </div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       key: "location",
-      title: "Địa chỉ & Vị trí",
+      title: "Địa chỉ",
       className: "min-w-[200px] max-w-[260px]",
       render: (record) => {
         const hasCoords = record.latitude != null && record.longitude != null;
@@ -363,7 +336,7 @@ export default function Reports() {
           label: rescueStatusLabel[record.status as keyof typeof rescueStatusLabel] || record.status,
         };
 
-        return <StatusTag tone={meta.tone}>{meta.label}</StatusTag>;
+        return <Tag tone={meta.tone}>{meta.label}</Tag>;
       },
     },
     {
@@ -384,33 +357,35 @@ export default function Reports() {
       render: (record) => {
         const row = mapToRescueRow(record);
         return (
-          <div className="flex items-center justify-end gap-1.5">
-            <AdminButton
-              variant="link"
-              size="sm"
-              icon={<FaAmbulance size={13} />}
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              icon={<FaAmbulance size={14} />}
               onClick={() => setAssignRescue(row)}
-              className="text-slate-600 hover:text-slate-900 font-semibold"
-            >
-              Cứu hộ
-            </AdminButton>
-            <AdminButton
-              variant="link"
-              size="sm"
-              icon={<FaEye size={13} />}
+              className="text-cyan-700 hover:bg-cyan-50 hover:text-cyan-800"
+              title="Phân công cứu hộ"
+              aria-label="Phân công cứu hộ"
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              icon={<FaEye size={14} />}
               onClick={() => setSelectedRescue(row)}
-            >
-              Xem
-            </AdminButton>
+              className="text-primary hover:bg-slate-100 hover:text-primary/80"
+              title="Xem chi tiết"
+              aria-label="Xem chi tiết"
+            />
             {record.latitude != null && record.longitude != null ? (
               <a
                 href={`https://www.google.com/maps?q=${record.latitude},${record.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
                 title="Mở trên Google Maps"
+                aria-label="Mở trên Google Maps"
               >
-                <FaExternalLinkAlt size={11} />
+                <FaExternalLinkAlt size={12} />
               </a>
             ) : null}
           </div>
@@ -422,67 +397,38 @@ export default function Reports() {
   return (
     <div className="flex flex-col gap-6">
       {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold tracking-tight text-slate-800">
-              Yêu cầu cứu hộ SOS
-            </h2>
-            <span className="inline-flex items-center rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
-              Thời gian thực
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Tiếp nhận, thẩm định và điều phối các yêu cầu cứu nạn khẩn cấp từ người dân, mạng xã hội và tin nhắn SMS.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <AdminButton
+      <PageTitle
+        title="Yêu cầu cứu hộ"
+        subtitle="Tiếp nhận, thẩm định và điều phối các yêu cầu cứu nạn khẩn cấp từ người dân, mạng xã hội và tin nhắn SMS."
+        actions={
+          <Button
             variant="outline"
             icon={<FaRedo className={isFetching ? "animate-spin text-cyan-600" : ""} />}
             onClick={() => refetch()}
             disabled={isFetching}
           >
             Làm mới
-          </AdminButton>
-        </div>
-      </div>
+          </Button>
+        }
+      />
 
       {/* Filter Card */}
-      <AdminCard>
+      <Section>
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <FaFilter size={12} className="text-cyan-700" />
-              <span>Bộ lọc tìm kiếm yêu cầu cứu hộ</span>
-            </div>
-            {hasFilterActive && (
-              <button
-                type="button"
-                onClick={handleResetFilter}
-                className="text-xs font-medium text-rose-600 hover:underline"
-              >
-                Xóa tất cả bộ lọc
-              </button>
-            )}
-          </div>
-
           {/* Search keyword */}
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
-            <div className="relative flex-1">
-              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
-              <input
-                type="text"
-                placeholder="Tìm theo mã SOS, số điện thoại, địa chỉ..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-              />
-            </div>
-            <AdminButton variant="primary" type="submit">
+            <FormField
+              type="text"
+              containerClassName="flex-1"
+              icon={<FaSearch size={13} />}
+              placeholder="Tìm theo mã SOS, số điện thoại, địa chỉ..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="text-slate-700 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            />
+            <Button variant="primary" type="submit">
               Tìm kiếm
-            </AdminButton>
+            </Button>
           </form>
 
           {/* Filter Dropdowns Grid */}
@@ -492,7 +438,7 @@ export default function Reports() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Mức độ khẩn cấp
               </label>
-              <select
+              <FormField as="select"
                 value={filter.emergencyLevel || ""}
                 onChange={(e) => {
                   const val = (e.target.value as EmergencyLevel) || undefined;
@@ -505,7 +451,7 @@ export default function Reports() {
                 <option value="HIGH">Khẩn cấp cao (HIGH)</option>
                 <option value="MEDIUM">Trung bình (MEDIUM)</option>
                 <option value="LOW">Thấp (LOW)</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Filter: Status */}
@@ -513,7 +459,7 @@ export default function Reports() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái tiếp nhận
               </label>
-              <select
+              <FormField as="select"
                 value={filter.status || ""}
                 onChange={(e) => {
                   const val = (e.target.value as RescueStatus) || undefined;
@@ -528,7 +474,7 @@ export default function Reports() {
                 <option value="COMPLETED">Hoàn thành (COMPLETED)</option>
                 <option value="SAFE">Đã an toàn (SAFE)</option>
                 <option value="HIDDEN">Đã ẩn (HIDDEN)</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Filter: Source */}
@@ -536,7 +482,7 @@ export default function Reports() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Nguồn tiếp nhận
               </label>
-              <select
+              <FormField as="select"
                 value={filter.source || ""}
                 onChange={(e) => {
                   const val = (e.target.value as RequestSource) || undefined;
@@ -549,7 +495,7 @@ export default function Reports() {
                 <option value="APP">Ứng dụng di động (APP)</option>
                 <option value="SOCIAL">Mạng xã hội (SOCIAL)</option>
                 <option value="SMS">Tin nhắn SMS</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Filter: Location Area */}
@@ -557,7 +503,7 @@ export default function Reports() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Khu vực địa phương
               </label>
-              <select
+              <FormField as="select"
                 value={filter.locationId || ""}
                 onChange={(e) => {
                   const val = e.target.value || undefined;
@@ -572,23 +518,29 @@ export default function Reports() {
                     {loc.name}
                   </option>
                 ))}
-              </select>
+              </FormField>
             </div>
           </div>
 
-          {/* Filter Footer */}
-          <div className="flex items-center justify-between pt-1 text-xs text-slate-500">
-            <span>
-              Tìm thấy: <strong className="text-slate-800 font-semibold">{totalElements}</strong> yêu cầu cứu hộ
-            </span>
-          </div>
+          {hasFilterActive && (
+            <div className="flex justify-end">
+              <Button
+                variant="unstyled"
+                type="button"
+                onClick={handleResetFilter}
+                className="text-xs font-medium text-rose-600 hover:underline"
+              >
+                Xóa tất cả bộ lọc
+              </Button>
+            </div>
+          )}
         </div>
-      </AdminCard>
+      </Section>
 
       {/* Data Table Card */}
-      <AdminCard>
+      <Section padding="none" className="overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="flex flex-col items-center justify-center px-5 py-20 text-center">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-cyan-600 border-t-transparent" />
             <p className="mt-3 text-sm font-medium text-slate-600">Đang tải danh sách yêu cầu cứu hộ...</p>
           </div>
@@ -599,9 +551,9 @@ export default function Reports() {
             <p className="mt-1 text-sm text-slate-500 max-w-sm">
               {(error as Error)?.message || "Đã xảy ra lỗi khi kết nối tới máy chủ điều phối."}
             </p>
-            <AdminButton variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
               Thử lại
-            </AdminButton>
+            </Button>
           </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -611,67 +563,36 @@ export default function Reports() {
               Không tìm thấy bản ghi nào khớp với điều kiện lọc hiện tại.
             </p>
             {hasFilterActive && (
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={handleResetFilter}
                 className="mt-3 text-xs font-semibold text-cyan-700 hover:underline"
               >
                 Xóa bộ lọc
-              </button>
+              </Button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             <DataTable columns={columns} rows={rows} />
 
-            {/* Pagination Controls */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>Số dòng mỗi trang:</span>
-                <select
-                  value={size}
-                  onChange={(e) => {
-                    setSize(Number(e.target.value));
-                    setPage(0);
-                  }}
-                  className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-                <span className="ml-2">
-                  Hiển thị {rows.length > 0 ? page * size + 1 : 0} -{" "}
-                  {Math.min((page + 1) * size, totalElements)} trên {totalElements}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 0 || isLoading}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Trang trước
-                </AdminButton>
-                <span className="text-xs font-medium text-slate-600 px-2">
-                  Trang {page + 1} / {totalPages || 1}
-                </span>
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page + 1 >= totalPages || isLoading}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Trang sau
-                </AdminButton>
-              </div>
-            </div>
+            <Pagination
+              page={page}
+              size={size}
+              totalPages={totalPages}
+              totalElements={totalElements}
+              currentCount={rows.length}
+              itemLabel="yêu cầu"
+              loading={isLoading}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(0);
+              }}
+            />
           </div>
         )}
-      </AdminCard>
+      </Section>
 
       {/* Rescue Detail Modal */}
       <RescueDetailModal

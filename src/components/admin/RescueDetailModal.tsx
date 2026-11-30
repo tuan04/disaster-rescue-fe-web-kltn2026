@@ -17,12 +17,13 @@ import {
 } from "react-icons/fa";
 
 import Modal from "@/components/ui/common/Modal";
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import GisBoundaryMap, { type GisMapMarker } from "@/components/admin/GisMap";
 import { emergencyLevelLabel, requestSourceLabel } from "@/contants/mapPointLables";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { getAssignmentsByRequestId } from "@/services/assignment";
 import type { EmergencyLevel, MapPointDetailRes, RequestSource } from "@/types/mapPoint";
+import Button from "@/components/ui/common/Button";
 
 export interface RescueRequestRow {
   key: string;
@@ -161,9 +162,9 @@ export default function RescueDetailModal({
                 <span className="font-bold text-base">
                   Mức độ khẩn cấp: {emergencyLevelLabel[rescue.emergencyLevel] || rescue.emergencyLevel}
                 </span>
-                <StatusTag tone={emergencyTone[rescue.emergencyLevel]}>
+                <Tag tone={emergencyTone[rescue.emergencyLevel]}>
                   {rescue.emergencyLevel}
-                </StatusTag>
+                </Tag>
               </div>
               <span className="text-xs opacity-80">
                 Mã yêu cầu: <code className="font-mono font-semibold">{rescue.code || "Chưa có mã"}</code>
@@ -172,7 +173,7 @@ export default function RescueDetailModal({
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            <StatusTag tone="danger">Chờ tiếp nhận</StatusTag>
+            <Tag tone="danger">Chờ tiếp nhận</Tag>
           </div>
         </div>
 
@@ -200,14 +201,14 @@ export default function RescueDetailModal({
 
               {rescue.reporterPhone && rescue.reporterPhone !== "-" && (
                 <div className="flex items-center gap-1">
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={handleCopyPhone}
                     title="Sao chép SĐT"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition-colors"
                   >
                     {copied ? <FaCheck size={12} className="text-emerald-600" /> : <FaCopy size={12} />}
-                  </button>
+                  </Button>
                   <a
                     href={`tel:${rescue.reporterPhone}`}
                     className="inline-flex h-8 px-2.5 items-center justify-center gap-1.5 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors shadow-sm"
@@ -262,13 +263,13 @@ export default function RescueDetailModal({
             </label>
 
             {assignments.length > 3 && (
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => setShowAllAssignments((prev) => !prev)}
                 className="text-xs font-semibold text-cyan-700 hover:text-cyan-800 hover:underline"
               >
                 {showAllAssignments ? "Thu gọn" : `Xem tất cả (${assignments.length})`}
-              </button>
+              </Button>
             )}
           </div>
 
@@ -280,7 +281,7 @@ export default function RescueDetailModal({
             <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-3 text-center text-xs text-slate-500 flex items-center justify-between">
               <span>Chưa có đội cứu hộ nào được phân công cho yêu cầu này.</span>
               {onAssign && (
-                <button
+                <Button variant="unstyled"
                   type="button"
                   onClick={() => {
                     onClose();
@@ -289,7 +290,7 @@ export default function RescueDetailModal({
                   className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline"
                 >
                   Điều phối ngay
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -312,7 +313,7 @@ export default function RescueDetailModal({
 
                       {/* Trạng thái & Giờ tạo */}
                       <div className="flex items-center gap-3 shrink-0">
-                        <StatusTag tone={meta.tone}>{meta.label}</StatusTag>
+                        <Tag tone={meta.tone}>{meta.label}</Tag>
                         <div className="flex items-center gap-1 text-slate-500 font-mono text-[11px]">
                           <FaClock size={11} className="text-slate-400" />
                           <span>{formatDateTime(assign.assignedAt)}</span>
@@ -325,13 +326,13 @@ export default function RescueDetailModal({
 
               {!showAllAssignments && assignments.length > 3 && (
                 <div className="border-t border-slate-100 bg-slate-50/60 p-2 text-center">
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() => setShowAllAssignments(true)}
                     className="text-xs font-semibold text-cyan-700 hover:text-cyan-800 hover:underline"
                   >
                     Xem tất cả ({assignments.length} phân công)
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -345,14 +346,14 @@ export default function RescueDetailModal({
               Vị trí & Tọa độ cứu nạn
             </label>
             <div className="flex items-center gap-2">
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={handleCopyCoordinates}
                 className="text-xs font-medium text-slate-500 hover:text-cyan-700 flex items-center gap-1"
               >
                 <FaCopy size={10} />
                 <span>Sao chép tọa độ</span>
-              </button>
+              </Button>
               <a
                 href={`https://www.google.com/maps?q=${rescue.latitude},${rescue.longitude}`}
                 target="_blank"
@@ -392,11 +393,11 @@ export default function RescueDetailModal({
 
         {/* Footer actions */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-          <AdminButton variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Đóng
-          </AdminButton>
+          </Button>
           {onAssign && (
-            <AdminButton
+            <Button
               variant="primary"
               icon={<FaAmbulance size={13} />}
               onClick={() => {
@@ -406,7 +407,7 @@ export default function RescueDetailModal({
               className="bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm"
             >
               Điều phối cứu hộ
-            </AdminButton>
+            </Button>
           )}
           <a
             href={`https://www.google.com/maps/dir/?api=1&destination=${rescue.latitude},${rescue.longitude}`}

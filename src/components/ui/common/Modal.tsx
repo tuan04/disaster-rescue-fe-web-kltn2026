@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { IoClose } from "react-icons/io5";
+import Button from "./Button";
 
 type ModalProps = {
   open: boolean;
@@ -36,8 +37,8 @@ export default function Modal({ open, title, size = "md", children, onClose }: M
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
-      <button
-        type="button"
+      <Button
+        variant="unstyled"
         className="absolute inset-0 bg-black/50"
         aria-label="Đóng modal"
         onClick={onClose}
@@ -51,14 +52,14 @@ export default function Modal({ open, title, size = "md", children, onClose }: M
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           {title ? <h2 className="text-title-sm font-bold">{title}</h2> : null}
-          <button
-            type="button"
+          <Button
+            variant="unstyled"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-slate-100 hover:text-text"
             aria-label="Đóng"
             onClick={onClose}
           >
             <IoClose size={22} />
-          </button>
+          </Button>
         </div>
 
         {children}

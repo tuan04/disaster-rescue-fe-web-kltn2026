@@ -11,8 +11,10 @@ import {
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
+import FormField from "@/components/ui/common/FormField";
+import Tag from "@/components/ui/common/Tag";
 import { getPlatformMeta } from "@/components/admin/SocialFeedDetailModal";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { updateSocialFeed } from "@/services/socialFeed";
@@ -208,12 +210,9 @@ function EditSocialFeedContent({
       {/* Feed Summary Badge */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
         <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${platformMeta.badgeClass}`}
-          >
-            <PlatformIcon size={13} className={platformMeta.color} />
-            <span>{platformMeta.label}</span>
-          </span>
+          <Tag tone={platformMeta.tone} icon={<PlatformIcon size={12} />}>
+            {platformMeta.label}
+          </Tag>
           <span className="font-mono text-xs text-slate-500">
             ID: {feed.id.slice(0, 16)}...
           </span>
@@ -230,13 +229,13 @@ function EditSocialFeedContent({
           <span className="text-xs font-semibold text-slate-600">
             Đối chiếu: Bài viết gốc từ mạng xã hội
           </span>
-          <button
+          <Button variant="unstyled"
             type="button"
             onClick={() => setShowRawContent((prev) => !prev)}
             className="text-xs font-medium text-cyan-700 hover:underline"
           >
             {showRawContent ? "Ẩn nội dung gốc" : "Xem nội dung gốc"}
-          </button>
+          </Button>
         </div>
         {showRawContent && (
           <div className="mt-2 max-h-36 overflow-y-auto rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-800">
@@ -259,7 +258,7 @@ function EditSocialFeedContent({
             {content.length}/1000 ký tự
           </span>
         </div>
-        <textarea
+        <FormField as="textarea"
           rows={3}
           value={content}
           onChange={(e) => setContent(e.target.value)}
@@ -281,7 +280,7 @@ function EditSocialFeedContent({
           <label className="mb-1 block text-xs font-semibold text-slate-700">
             Loại sự cố
           </label>
-          <input
+          <FormField
             type="text"
             value={incidentType}
             onChange={(e) => setIncidentType(e.target.value)}
@@ -301,7 +300,7 @@ function EditSocialFeedContent({
           {/* Quick Suggestions Chips */}
           <div className="mt-1.5 flex flex-wrap gap-1">
             {COMMON_INCIDENT_TYPES.map((type) => (
-              <button
+              <Button variant="unstyled"
                 key={type}
                 type="button"
                 onClick={() => setIncidentType(type)}
@@ -312,7 +311,7 @@ function EditSocialFeedContent({
                 }`}
               >
                 {type}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -321,7 +320,7 @@ function EditSocialFeedContent({
           <label className="mb-1 block text-xs font-semibold text-slate-700">
             Mức độ khẩn cấp (Emergency Level)
           </label>
-          <select
+          <FormField as="select"
             value={emergencyLevel}
             onChange={(e) => setEmergencyLevel(e.target.value as EmergencyLevel)}
             className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -329,7 +328,7 @@ function EditSocialFeedContent({
             <option value="HIGH">HIGH - Khẩn cấp cao (Nguy hiểm tính mạng)</option>
             <option value="MEDIUM">MEDIUM - Trung bình (Cần tiếp tế / sơ tán)</option>
             <option value="LOW">LOW - Thấp (Cảnh báo / Theo dõi)</option>
-          </select>
+          </FormField>
 
           <div className="mt-3 flex items-center gap-2">
             <input
@@ -352,61 +351,29 @@ function EditSocialFeedContent({
 
       {/* Field: Phone & Address */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Số điện thoại người báo
-          </label>
-          <div className="relative">
-            <input
-              type="tel"
-              value={reporterPhone}
-              onChange={(e) => setReporterPhone(e.target.value)}
-              placeholder="VD: 0912345678"
-              className={`h-9 w-full rounded-md border bg-white pl-8 pr-3 text-sm outline-none transition-colors focus:ring-1 ${
-                validationErrors.reporterPhone
-                  ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                  : "border-slate-300 focus:border-cyan-600 focus:ring-cyan-600"
-              }`}
-            />
-            <FaPhoneAlt
-              size={11}
-              className="pointer-events-none absolute left-2.5 top-3 text-slate-400"
-            />
-          </div>
-          {validationErrors.reporterPhone && (
-            <p className="mt-1 text-xs text-rose-500">
-              {validationErrors.reporterPhone}
-            </p>
-          )}
-        </div>
+        <FormField
+          label="Số điện thoại người báo"
+          labelClassName="text-xs font-semibold text-slate-700"
+          fieldSize="sm"
+          icon={<FaPhoneAlt size={11} />}
+          type="tel"
+          value={reporterPhone}
+          onChange={(e) => setReporterPhone(e.target.value)}
+          placeholder="VD: 0912345678"
+          error={validationErrors.reporterPhone}
+        />
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Địa chỉ / Vị trí xảy ra sự cố
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="VD: Xã Tân Lập, Huyện Lạc Thủy, Hòa Bình..."
-              className={`h-9 w-full rounded-md border bg-white pl-8 pr-3 text-sm outline-none transition-colors focus:ring-1 ${
-                validationErrors.address
-                  ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                  : "border-slate-300 focus:border-cyan-600 focus:ring-cyan-600"
-              }`}
-            />
-            <FaMapMarkerAlt
-              size={12}
-              className="pointer-events-none absolute left-2.5 top-2.5 text-rose-500"
-            />
-          </div>
-          {validationErrors.address && (
-            <p className="mt-1 text-xs text-rose-500">
-              {validationErrors.address}
-            </p>
-          )}
-        </div>
+        <FormField
+          label="Địa chỉ / Vị trí xảy ra sự cố"
+          labelClassName="text-xs font-semibold text-slate-700"
+          fieldSize="sm"
+          icon={<FaMapMarkerAlt size={12} className="text-rose-500" />}
+          type="text"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="VD: Xã Tân Lập, Huyện Lạc Thủy, Hòa Bình..."
+          error={validationErrors.address}
+        />
       </div>
 
       {/* Field: Coordinates (Latitude & Longitude) */}
@@ -433,7 +400,7 @@ function EditSocialFeedContent({
             <span className="mb-1 block text-[11px] text-slate-500">
               Vĩ độ (Latitude, -90.0 đến 90.0)
             </span>
-            <input
+            <FormField
               type="number"
               step="any"
               value={latitude}
@@ -456,7 +423,7 @@ function EditSocialFeedContent({
             <span className="mb-1 block text-[11px] text-slate-500">
               Kinh độ (Longitude, -180.0 đến 180.0)
             </span>
-            <input
+            <FormField
               type="number"
               step="any"
               value={longitude}
@@ -485,7 +452,7 @@ function EditSocialFeedContent({
 
       {/* Form Actions */}
       <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
-        <AdminButton
+        <Button
           variant="outline"
           size="md"
           onClick={onClose}
@@ -493,9 +460,9 @@ function EditSocialFeedContent({
           icon={<FaTimes size={12} />}
         >
           Hủy
-        </AdminButton>
+        </Button>
 
-        <AdminButton
+        <Button
           type="submit"
           variant="primary"
           size="md"
@@ -509,7 +476,7 @@ function EditSocialFeedContent({
           }
         >
           {mutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
-        </AdminButton>
+        </Button>
       </div>
     </form>
   );

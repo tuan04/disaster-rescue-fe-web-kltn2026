@@ -5,7 +5,7 @@ import {
   FaCheckCircle,
   FaEdit,
   FaEye,
-  FaFilter,
+  FaHandHoldingHeart,
   FaHandsHelping,
   FaPhoneAlt,
   FaPlus,
@@ -16,11 +16,14 @@ import {
 } from "react-icons/fa";
 
 import {
-  AdminButton,
-  AdminCard,
   DataTable,
   type DataTableColumn,
 } from "@/components/ui/admin/AdminUi";
+import Section from "@/components/ui/common/Section";
+import FormField from "@/components/ui/common/FormField";
+import PageTitle from "@/components/ui/common/PageTitle";
+import Pagination from "@/components/ui/common/Pagination";
+import AllocateInventoryModal from "@/components/admin/AllocateInventoryModal";
 import CreateRescueTeamModal from "@/components/admin/CreateRescueTeamModal";
 import EditRescueTeamModal from "@/components/admin/EditRescueTeamModal";
 import RescueTeamDetailModal from "@/components/admin/RescueTeamDetailModal";
@@ -40,6 +43,8 @@ import {
   type TeamStatus,
   type TeamSummaryResponse,
 } from "@/types/rescueTeam";
+import Button from "@/components/ui/common/Button";
+import Tag from "@/components/ui/common/Tag";
 
 interface TeamTableRow extends TeamSummaryResponse {
   key: string;
@@ -62,6 +67,7 @@ export default function RescueTeams() {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [editTeam, setEditTeam] = useState<TeamResponse | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [allocateTeam, setAllocateTeam] = useState<TeamSummaryResponse | null>(null);
 
   // Fetch campaigns for filter dropdown
   const { data: campaignsData = [] } = useQuery({
@@ -150,7 +156,7 @@ export default function RescueTeams() {
   const columns: DataTableColumn<TeamTableRow>[] = [
     {
       key: "teamName",
-      title: "Đội cứu hộ & Chiến dịch",
+      title: "Đội cứu hộ",
       render: (record) => (
         <div>
           <span className="font-semibold text-text block text-sm">
@@ -159,11 +165,20 @@ export default function RescueTeams() {
           <span className="mt-1 block font-mono text-xs text-slate-500 select-all">
             {record.code || "Chưa có mã"}
           </span>
-          <span className="text-xs text-sky-700 bg-sky-50 px-2 py-0.5 rounded font-medium inline-block mt-1">
-            {record.campaignName || "Chưa gắn chiến dịch"}
-          </span>
         </div>
       ),
+    },
+    {
+      key: "campaignName",
+      title: "Chiến dịch",
+      render: (record) =>
+        record.campaignName ? (
+          <span className="text-sm font-medium text-slate-700">
+            {record.campaignName}
+          </span>
+        ) : (
+          <span className="text-xs italic text-slate-400">Chưa gắn chiến dịch</span>
+        ),
     },
     {
       key: "leader",
@@ -199,142 +214,160 @@ export default function RescueTeams() {
         return (
           <div className="flex flex-wrap gap-1 max-w-[220px]">
             {vehicles.map((v) => (
-              <span
-                key={v}
-                className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
-              >
-                <FaTruck className="text-secondary text-[10px]" />
+              <Tag key={v} tone="default" icon={<FaTruck size={10} />}>
                 {getVehicleLabel(v)}
-              </span>
+              </Tag>
             ))}
           </div>
         );
       },
     },
     {
+      key: "approvalStatus",
+      title: "Tình trạng duyệt",
+      render: (record) => {
+        const meta = record.approvalStatus
+          ? teamApprovalStatusMeta[record.approvalStatus]
+          : undefined;
+        return meta ? (
+          <Tag tone={meta.tone}>{meta.label}</Tag>
+        ) : (
+          <span className="text-xs text-slate-400">Chưa rõ</span>
+        );
+      },
+    },
+    {
       key: "actions",
       title: "Thao tác",
-      render: (record) => (
-        <div className="flex items-center gap-2">
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEye size={13} />}
-            onClick={() => {
-              setSelectedTeamId(record.id);
-              setDetailModalOpen(true);
-            }}
-          >
-            Xem
-          </AdminButton>
+      className: "text-right",
+      render: (record) => {
+        const canAllocate =
+          record.status !== "DISBANDED" &&
+          (!record.approvalStatus || record.approvalStatus === "APPROVED");
+        const canApprove =
+          !record.approvalStatus || record.approvalStatus === "PENDING";
 
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEdit size={12} />}
-            onClick={() => handleOpenEdit(record.id)}
-          >
-            Sửa
-          </AdminButton>
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-primary hover:bg-slate-100 hover:text-primary/80"
+              icon={<FaEye size={14} />}
+              onClick={() => {
+                setSelectedTeamId(record.id);
+                setDetailModalOpen(true);
+              }}
+              title="Xem chi tiết"
+              aria-label="Xem chi tiết"
+            />
 
-          <AdminButton
-            variant="link"
-            size="sm"
-            className="text-success hover:text-success/80"
-            icon={<FaCheckCircle size={12} />}
-            onClick={() => quickApproveMutation.mutate(record.id)}
-            disabled={quickApproveMutation.isPending}
-          >
-            Duyệt
-          </AdminButton>
-        </div>
-      ),
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+              icon={<FaEdit size={14} />}
+              onClick={() => handleOpenEdit(record.id)}
+              title="Chỉnh sửa"
+              aria-label="Chỉnh sửa"
+            />
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-cyan-700 hover:bg-cyan-50 hover:text-cyan-800"
+              icon={<FaHandHoldingHeart size={14} />}
+              onClick={() => setAllocateTeam(record)}
+              disabled={!canAllocate}
+              title={
+                record.status === "DISBANDED"
+                  ? "Đội đã giải tán"
+                  : record.approvalStatus && record.approvalStatus !== "APPROVED"
+                    ? "Chỉ cấp phát cho đội đã phê duyệt"
+                    : "Cấp phát vật tư cho đội"
+              }
+              aria-label={
+                record.status === "DISBANDED"
+                  ? "Đội đã giải tán"
+                  : record.approvalStatus && record.approvalStatus !== "APPROVED"
+                    ? "Chỉ cấp phát cho đội đã phê duyệt"
+                    : "Cấp phát vật tư cho đội"
+              }
+            />
+
+            {canApprove && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                icon={<FaCheckCircle size={14} />}
+                onClick={() => quickApproveMutation.mutate(record.id)}
+                disabled={quickApproveMutation.isPending}
+                title="Phê duyệt"
+                aria-label="Phê duyệt"
+              />
+            )}
+          </div>
+        );
+      },
     },
   ];
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-title font-bold text-text flex items-center gap-2.5">
-            <FaHandsHelping className="text-secondary" />
-            <span>Quản lý đội cứu hộ (Rescue Team Management)</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Theo dõi danh sách các đội cứu trợ, điều phối phương tiện và phê duyệt yêu cầu thành lập đội.
-          </p>
-        </div>
+      <PageTitle
+        title="Quản lý đội cứu hộ"
+        subtitle="Theo dõi danh sách các đội cứu trợ, điều phối phương tiện và phê duyệt yêu cầu thành lập đội."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<FaRedo className={isFetching ? "animate-spin" : ""} />}
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              Làm mới
+            </Button>
 
-        <div className="flex items-center gap-2">
-          <AdminButton
-            variant="outline"
-            size="sm"
-            icon={<FaRedo className={isFetching ? "animate-spin" : ""} />}
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            Làm mới
-          </AdminButton>
-
-          <AdminButton
-            variant="primary"
-            size="sm"
-            icon={<FaPlus size={12} />}
-            onClick={() => setCreateModalOpen(true)}
-          >
-            Tạo đội cứu hộ
-          </AdminButton>
-        </div>
-      </div>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<FaPlus size={12} />}
+              onClick={() => setCreateModalOpen(true)}
+            >
+              Tạo đội cứu hộ
+            </Button>
+          </>
+        }
+      />
 
       {/* Filter Card */}
-      <AdminCard>
+      <Section>
         <div className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="text-sm font-semibold text-text flex items-center gap-2">
-              <FaFilter className="text-secondary" />
-              <span>Bộ lọc danh sách đội cứu hộ</span>
-            </span>
-
-            {isFilterActive && (
-              <button
-                type="button"
-                onClick={handleResetFilter}
-                className="text-xs font-medium text-danger hover:underline"
-              >
-                Đặt lại bộ lọc
-              </button>
-            )}
-          </div>
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             {/* Keyword Search */}
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Tìm kiếm từ khóa
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Mã đội, tên đội, đội trưởng, SĐT..."
-                  value={keyword}
-                  onChange={(e) => {
-                    setKeyword(e.target.value);
-                    setPage(0);
-                  }}
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary"
-                />
-                <FaSearch className="absolute left-2.5 top-2.5 text-xs text-slate-400" />
-              </div>
-            </div>
+            <FormField
+              label="Tìm kiếm từ khóa"
+              labelClassName="text-xs font-semibold text-slate-600"
+              fieldSize="sm"
+              icon={<FaSearch size={12} />}
+              type="text"
+              placeholder="Mã đội, tên đội, đội trưởng, SĐT..."
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                setPage(0);
+              }}
+            />
 
             {/* Campaign Filter */}
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Chiến dịch cứu trợ
               </label>
-              <select
+              <FormField as="select"
                 value={campaignId}
                 onChange={(e) => {
                   setCampaignId(e.target.value);
@@ -348,7 +381,7 @@ export default function RescueTeams() {
                     {camp.code ? `${camp.code} — ${camp.name}` : camp.name}
                   </option>
                 ))}
-              </select>
+              </FormField>
             </div>
 
             {/* Approval Status Filter */}
@@ -356,7 +389,7 @@ export default function RescueTeams() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái phê duyệt
               </label>
-              <select
+              <FormField as="select"
                 value={approvalStatus}
                 onChange={(e) => {
                   setApprovalStatus(e.target.value as TeamApprovalStatus | "ALL");
@@ -372,7 +405,7 @@ export default function RescueTeams() {
                     </option>
                   ),
                 )}
-              </select>
+              </FormField>
             </div>
 
             {/* Operational Status Filter */}
@@ -380,7 +413,7 @@ export default function RescueTeams() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái hoạt động
               </label>
-              <select
+              <FormField as="select"
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value as TeamStatus | "ALL");
@@ -394,16 +427,29 @@ export default function RescueTeams() {
                     {teamStatusMeta[st].label}
                   </option>
                 ))}
-              </select>
+              </FormField>
             </div>
           </div>
+
+          {isFilterActive && (
+            <div className="flex justify-end">
+              <Button
+                variant="unstyled"
+                type="button"
+                onClick={handleResetFilter}
+                className="text-xs font-medium text-danger hover:underline"
+              >
+                Đặt lại bộ lọc
+              </Button>
+            </div>
+          )}
         </div>
-      </AdminCard>
+      </Section>
 
       {/* Main Data Table */}
-      <AdminCard>
+      <Section padding="none" className="overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
             <FaHandsHelping className="animate-pulse text-3xl text-secondary" />
             <p className="mt-3 text-sm text-slate-500">Đang tải danh sách đội cứu hộ...</p>
           </div>
@@ -417,67 +463,36 @@ export default function RescueTeams() {
               Không có bản ghi đội cứu hộ nào khớp với điều kiện lọc hiện tại.
             </p>
             {isFilterActive && (
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={handleResetFilter}
                 className="mt-3 text-xs font-semibold text-secondary hover:underline"
               >
                 Xóa bộ lọc
-              </button>
+              </Button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             <DataTable columns={columns} rows={rows} />
 
-            {/* Pagination Controls */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>Số dòng mỗi trang:</span>
-                <select
-                  value={size}
-                  onChange={(e) => {
-                    setSize(Number(e.target.value));
-                    setPage(0);
-                  }}
-                  className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-text outline-none"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-                <span className="ml-2">
-                  Hiển thị {rows.length > 0 ? page * size + 1 : 0} -{" "}
-                  {Math.min((page + 1) * size, totalElements)} trên {totalElements} đội
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 0 || isLoading}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Trang trước
-                </AdminButton>
-                <span className="text-xs font-medium text-text px-2">
-                  Trang {page + 1} / {totalPages || 1}
-                </span>
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page + 1 >= totalPages || isLoading}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Trang sau
-                </AdminButton>
-              </div>
-            </div>
+            <Pagination
+              page={page}
+              size={size}
+              totalPages={totalPages}
+              totalElements={totalElements}
+              currentCount={rows.length}
+              itemLabel="đội"
+              loading={isLoading}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(0);
+              }}
+            />
           </div>
         )}
-      </AdminCard>
+      </Section>
 
       {/* Modals */}
       <CreateRescueTeamModal
@@ -505,6 +520,12 @@ export default function RescueTeams() {
           setEditTeam(null);
         }}
         team={editTeam}
+      />
+
+      <AllocateInventoryModal
+        open={Boolean(allocateTeam)}
+        onClose={() => setAllocateTeam(null)}
+        team={allocateTeam}
       />
     </div>
   );

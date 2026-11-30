@@ -17,6 +17,8 @@ import { GOONG_MAP_STYLES } from "@/contants/mapConfig";
 import "leaflet/dist/leaflet.css";
 import type { GeoJsonPolygon } from "@/types/location";
 import type { PointType } from "@/types/mapPoint";
+import Button from "@/components/ui/common/Button";
+import Tag from "@/components/ui/common/Tag";
 
 // Leaflet custom center pin icon (dùng khi xem chi tiết khu vực ở chế độ readOnly)
 const centerIcon = L.divIcon({
@@ -365,9 +367,7 @@ export default function GisBoundaryMap({
                   </span>
                 )}
                 {markers && markers.length > 0 && (
-                  <span className="rounded bg-cyan-50 px-2 py-0.5 text-xs font-semibold text-cyan-700 border border-cyan-200">
-                    {markers.length} điểm ghim
-                  </span>
+                  <Tag tone="info">{markers.length} điểm ghim</Tag>
                 )}
               </div>
             ) : isPolygonDrawMode ? (
@@ -375,7 +375,7 @@ export default function GisBoundaryMap({
                 <span className="text-xs font-medium text-slate-500 mr-1">
                   {resolvedPoints.length} điểm
                 </span>
-                <button
+                <Button variant="unstyled"
                   type="button"
                   onClick={handleUndoPoint}
                   disabled={resolvedPoints.length === 0}
@@ -383,8 +383,8 @@ export default function GisBoundaryMap({
                 >
                   <FaUndo size={10} />
                   <span>Hoàn tác</span>
-                </button>
-                <button
+                </Button>
+                <Button variant="unstyled"
                   type="button"
                   onClick={handleClearPoints}
                   disabled={resolvedPoints.length === 0}
@@ -392,7 +392,7 @@ export default function GisBoundaryMap({
                 >
                   <FaTrash size={10} />
                   <span>Xóa hết</span>
-                </button>
+                </Button>
               </>
             ) : null}
           </div>
@@ -527,13 +527,13 @@ export default function GisBoundaryMap({
                       </div>
                     )}
                     {marker.onSelect && (
-                      <button
+                      <Button variant="unstyled"
                         type="button"
                         onClick={marker.onSelect}
                         className="w-full mt-1 rounded bg-cyan-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-cyan-700 transition-colors"
                       >
                         Xem chi tiết
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </Popup>
@@ -548,7 +548,7 @@ export default function GisBoundaryMap({
             onDoubleClick={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={() => setMapStyleKey("web")}
               className={`rounded px-2 py-0.5 font-medium transition-colors ${
@@ -558,8 +558,8 @@ export default function GisBoundaryMap({
               }`}
             >
               Bản đồ
-            </button>
-            <button
+            </Button>
+            <Button variant="unstyled"
               type="button"
               onClick={() => setMapStyleKey("satellite")}
               className={`rounded px-2 py-0.5 font-medium transition-colors ${
@@ -569,7 +569,7 @@ export default function GisBoundaryMap({
               }`}
             >
               Vệ tinh
-            </button>
+            </Button>
           </div>
 
           {/* Coordinate overlay badge khi có pin đơn lẻ */}

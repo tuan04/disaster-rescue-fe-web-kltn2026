@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FaBoxOpen, FaCloudUploadAlt, FaImage, FaTrash } from "react-icons/fa";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import { createItem, updateItem } from "@/services/item";
 import {
@@ -12,6 +12,8 @@ import {
   type ItemResponse,
   type ItemUnit,
 } from "@/types/item";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
 
 interface ItemFormModalProps {
   open: boolean;
@@ -130,7 +132,7 @@ export default function ItemFormModal({
           <label className="mb-1 block text-xs font-semibold text-text">
             Tên vật tư cứu trợ <span className="text-danger">*</span>
           </label>
-          <input
+          <FormField
             type="text"
             required
             value={name}
@@ -145,7 +147,7 @@ export default function ItemFormModal({
           <label className="mb-1 block text-xs font-semibold text-text">
             Đơn vị tính <span className="text-danger">*</span>
           </label>
-          <select
+          <FormField as="select"
             value={unit}
             onChange={(e) => setUnit(e.target.value as ItemUnit)}
             className="h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary dark:border-white/10"
@@ -155,7 +157,7 @@ export default function ItemFormModal({
                 {u.label} ({u.value})
               </option>
             ))}
-          </select>
+          </FormField>
         </div>
 
         {/* Tải ảnh lên S3 hoặc nhập URL */}
@@ -174,14 +176,14 @@ export default function ItemFormModal({
                     alt="Preview"
                     className="h-full w-full object-cover"
                   />
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={handleRemoveImage}
                     className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger/80 text-white hover:bg-danger"
                     title="Xóa ảnh"
                   >
                     <FaTrash size={10} />
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <div className="flex flex-col items-center justify-center text-text-muted">
@@ -208,7 +210,7 @@ export default function ItemFormModal({
                 hoặc nhập liên kết ảnh trực tiếp:
               </div>
 
-              <input
+              <FormField
                 type="url"
                 value={imageUrl}
                 onChange={(e) => {
@@ -243,9 +245,9 @@ export default function ItemFormModal({
               <div>
                 <p className="text-sm font-bold text-text">{name}</p>
                 <div className="mt-0.5">
-                  <StatusTag tone="info">
+                  <Tag tone="info">
                     Đơn vị: {itemUnitLabels[unit]}
-                  </StatusTag>
+                  </Tag>
                 </div>
               </div>
             </div>
@@ -254,10 +256,10 @@ export default function ItemFormModal({
 
         {/* Action Buttons */}
         <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
-          <AdminButton variant="outline" onClick={onClose} disabled={mutation.isPending}>
+          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>
             Hủy bỏ
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button
             type="submit"
             variant="primary"
             disabled={mutation.isPending}
@@ -269,7 +271,7 @@ export default function ItemFormModal({
               : isEdit
               ? "Cập nhật vật tư"
               : "Thêm vật tư"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

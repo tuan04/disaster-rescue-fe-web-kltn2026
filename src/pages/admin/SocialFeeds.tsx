@@ -7,7 +7,6 @@ import {
   FaExclamationTriangle,
   FaExternalLinkAlt,
   FaEye,
-  FaFilter,
   FaMapMarkerAlt,
   FaPhoneAlt,
   FaRedo,
@@ -19,16 +18,13 @@ import {
 import toast from "react-hot-toast";
 
 import {
-  AdminButton,
-  AdminCard,
   DataTable,
   type DataTableColumn,
-  StatusTag,
 } from "@/components/ui/admin/AdminUi";
+import Section from "@/components/ui/common/Section";
 import EditSocialFeedModal from "@/components/admin/EditSocialFeedModal";
 import SocialApprovalPolicyModal from "@/components/admin/SocialApprovalPolicyModal";
 import SocialFeedDetailModal, {
-  getEmergencyLevelMeta,
   getPlatformMeta,
   getStatusMeta,
 } from "@/components/admin/SocialFeedDetailModal";
@@ -45,6 +41,11 @@ import type {
   SocialRawFeedFilterRequest,
   SourcePlatform,
 } from "@/types/socialFeed";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
+import PageTitle from "@/components/ui/common/PageTitle";
+import Pagination from "@/components/ui/common/Pagination";
+import Tag from "@/components/ui/common/Tag";
 
 interface SocialFeedTableRow extends SocialRawFeed {
   key: string;
@@ -181,12 +182,9 @@ export default function SocialFeeds() {
         return (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${platformMeta.badgeClass}`}
-              >
-                <PlatformIcon size={13} className={platformMeta.color} />
-                <span>{platformMeta.label}</span>
-              </span>
+              <Tag tone={platformMeta.tone} icon={<PlatformIcon size={12} />}>
+                {platformMeta.label}
+              </Tag>
 
               {record.postUrl ? (
                 <a
@@ -207,39 +205,6 @@ export default function SocialFeeds() {
             >
               ID: {record.id.slice(0, 12)}...
             </span>
-          </div>
-        );
-      },
-    },
-    {
-      key: "content",
-      title: "Nội dung AI phân tích",
-      className: "min-w-[260px] max-w-[380px]",
-      render: (record) => {
-        const extracted = record.extractedData;
-        const emergencyMeta = getEmergencyLevelMeta(extracted?.emergencyLevel);
-        return (
-          <div className="flex flex-col gap-1.5">
-            <p
-              className="line-clamp-2 text-xs leading-relaxed text-slate-800"
-              title={record.rawContent}
-            >
-              {record.rawContent || "Không có nội dung bài viết"}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              {extracted?.incidentType && (
-                <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                  {extracted.incidentType}
-                </span>
-              )}
-
-              {extracted?.emergencyLevel && (
-                <StatusTag tone={emergencyMeta.tone}>
-                  {emergencyMeta.label}
-                </StatusTag>
-              )}
-            </div>
           </div>
         );
       },
@@ -293,7 +258,7 @@ export default function SocialFeeds() {
         const statusMeta = getStatusMeta(record.status);
         return (
           <div className="flex flex-col items-start gap-1">
-            <StatusTag tone={statusMeta.tone}>{statusMeta.label}</StatusTag>
+            <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
             {record.approvalMode && (
               <span className="text-[11px] font-medium text-slate-400">
                 {record.approvalMode === "AUTO" ? "Tự động duyệt" : "Thủ công"}
@@ -325,7 +290,7 @@ export default function SocialFeeds() {
     {
       key: "actions",
       title: "Hành động",
-      className: "w-56 text-right",
+      className: "w-36 text-right",
       render: (record) => {
         const isApproving = approvingId === record.id;
         const isRejecting = rejectingId === record.id;
@@ -333,62 +298,63 @@ export default function SocialFeeds() {
         const isBusy = isApproving || isRejecting;
 
         return (
-          <div className="flex items-center justify-end gap-1.5">
-            <AdminButton
-              variant="link"
-              size="sm"
-              icon={<FaEye size={12} />}
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-primary hover:bg-slate-100 hover:text-primary/80"
+              icon={<FaEye size={14} />}
               onClick={() => setSelectedFeed(record)}
-            >
-              Chi tiết
-            </AdminButton>
+              title="Chi tiết"
+              aria-label="Chi tiết"
+            />
 
             {isPending && (
               <>
-                <AdminButton
-                  variant="link"
-                  size="sm"
-                  className="text-amber-600 hover:text-amber-700 font-medium"
-                  icon={<FaEdit size={11} />}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+                  icon={<FaEdit size={14} />}
                   disabled={isBusy}
                   onClick={() => setEditingFeed(record)}
-                >
-                  Sửa
-                </AdminButton>
+                  title="Sửa"
+                  aria-label="Sửa"
+                />
 
-                <AdminButton
-                  variant="link"
-                  size="sm"
-                  className="text-emerald-600 hover:text-emerald-700 font-semibold"
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
                   icon={
                     isApproving ? (
-                      <FaRedo className="animate-spin" size={11} />
+                      <FaRedo className="animate-spin" size={13} />
                     ) : (
-                      <FaCheckCircle size={11} />
+                      <FaCheckCircle size={14} />
                     )
                   }
                   disabled={isBusy}
                   onClick={() => handleApproveFeed(record.id)}
-                >
-                  {isApproving ? "Duyệt..." : "Duyệt"}
-                </AdminButton>
+                  title={isApproving ? "Đang duyệt..." : "Duyệt"}
+                  aria-label={isApproving ? "Đang duyệt..." : "Duyệt"}
+                />
 
-                <AdminButton
-                  variant="link"
-                  size="sm"
-                  className="text-rose-600 hover:text-rose-700 font-semibold"
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                   icon={
                     isRejecting ? (
-                      <FaRedo className="animate-spin" size={11} />
+                      <FaRedo className="animate-spin" size={13} />
                     ) : (
-                      <FaTimesCircle size={11} />
+                      <FaTimesCircle size={14} />
                     )
                   }
                   disabled={isBusy}
                   onClick={() => handleRejectFeed(record.id)}
-                >
-                  {isRejecting ? "Từ chối..." : "Từ chối"}
-                </AdminButton>
+                  title={isRejecting ? "Đang từ chối..." : "Từ chối"}
+                  aria-label={isRejecting ? "Đang từ chối..." : "Từ chối"}
+                />
               </>
             )}
           </div>
@@ -400,44 +366,39 @@ export default function SocialFeeds() {
   return (
     <div className="flex flex-col gap-5">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-title font-bold text-slate-900">
-            Thu thập & Phân tích Tin MXH
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Dữ liệu bài đăng mạng xã hội (Facebook, Zalo, TikTok) được AI trích xuất và hỗ trợ điều phối cứu hộ.
-          </p>
-        </div>
+      <PageTitle
+        title="Thu thập & Phân tích Tin MXH"
+        subtitle="Dữ liệu bài đăng mạng xã hội (Facebook, Zalo, TikTok) được AI trích xuất và hỗ trợ điều phối cứu hộ."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={
+                <FaRedo
+                  className={isFetching || isPolicyLoading ? "animate-spin" : ""}
+                  size={12}
+                />
+              }
+              onClick={() => {
+                refetch();
+                refetchPolicy();
+              }}
+            >
+              Làm mới
+            </Button>
 
-        <div className="flex items-center gap-2">
-          <AdminButton
-            variant="outline"
-            size="sm"
-            icon={
-              <FaRedo
-                className={isFetching || isPolicyLoading ? "animate-spin" : ""}
-                size={12}
-              />
-            }
-            onClick={() => {
-              refetch();
-              refetchPolicy();
-            }}
-          >
-            Làm mới
-          </AdminButton>
-
-          <AdminButton
-            variant="primary"
-            size="sm"
-            icon={<FaSlidersH size={12} />}
-            onClick={() => setIsPolicyModalOpen(true)}
-          >
-            Cấu hình tự phê duyệt
-          </AdminButton>
-        </div>
-      </div>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<FaSlidersH size={12} />}
+              onClick={() => setIsPolicyModalOpen(true)}
+            >
+              Cấu hình tự phê duyệt
+            </Button>
+          </>
+        }
+      />
 
       {/* Policy Overview Banner */}
       <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -460,9 +421,9 @@ export default function SocialFeeds() {
               {isPolicyLoading ? (
                 <span className="text-xs text-slate-400">Đang tải cấu hình...</span>
               ) : (
-                <StatusTag tone={policy?.enabled ? "success" : "default"}>
+                <Tag tone={policy?.enabled ? "success" : "default"}>
                   {policy?.enabled ? "ĐANG BẬT" : "ĐANG TẮT"}
-                </StatusTag>
+                </Tag>
               )}
             </div>
 
@@ -487,32 +448,27 @@ export default function SocialFeeds() {
         </div>
 
         <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-          <AdminButton
+          <Button
             variant="outline"
             size="sm"
             icon={<FaSlidersH size={12} />}
             onClick={() => setIsPolicyModalOpen(true)}
           >
             Thiết lập quy tắc
-          </AdminButton>
+          </Button>
         </div>
       </div>
 
       {/* Filters Card */}
-      <AdminCard>
+      <Section>
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <FaFilter size={12} />
-            <span>Bộ lọc nguồn tin</span>
-          </div>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-w-xl">
             {/* Filter: sourcePlatform */}
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Nền tảng mạng xã hội
               </label>
-              <select
+              <FormField as="select"
                 value={filter.sourcePlatform || ""}
                 onChange={(e) => {
                   const val = (e.target.value as SourcePlatform) || undefined;
@@ -525,7 +481,7 @@ export default function SocialFeeds() {
                 <option value="FACEBOOK">Facebook</option>
                 <option value="ZALO">Zalo</option>
                 <option value="TIKTOK">TikTok</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Filter: status */}
@@ -533,7 +489,7 @@ export default function SocialFeeds() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái phê duyệt
               </label>
-              <select
+              <FormField as="select"
                 value={filter.status || ""}
                 onChange={(e) => {
                   const val = (e.target.value as FeedStatus) || undefined;
@@ -546,33 +502,29 @@ export default function SocialFeeds() {
                 <option value="PENDING">Chờ phê duyệt (PENDING)</option>
                 <option value="APPROVED">Đã phê duyệt (APPROVED)</option>
                 <option value="REJECTED">Từ chối (REJECTED)</option>
-              </select>
+              </FormField>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-slate-400">
-              Tìm thấy: <strong className="text-slate-700">{totalElements}</strong> tin
-              thu thập
-            </span>
-
-            {hasFilterActive && (
-              <button
+          {hasFilterActive && (
+            <div className="flex justify-end">
+              <Button
+                variant="unstyled"
                 type="button"
                 onClick={handleResetFilter}
                 className="text-xs font-medium text-rose-600 hover:underline"
               >
                 Đặt lại bộ lọc
-              </button>
-            )}
-          </div>
+              </Button>
+            </div>
+          )}
         </div>
-      </AdminCard>
+      </Section>
 
       {/* Main Table Card */}
-      <AdminCard>
+      <Section padding="none" className="overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+          <div className="flex flex-col items-center justify-center px-5 py-16 text-slate-400">
             <FaRedo className="animate-spin text-2xl text-cyan-700" />
             <p className="mt-3 text-sm">Đang tải dữ liệu tin mạng xã hội...</p>
           </div>
@@ -587,14 +539,14 @@ export default function SocialFeeds() {
                 ? error.message
                 : "Vui lòng kiểm tra kết nối tới integration-service hoặc thử lại sau."}
             </p>
-            <AdminButton
+            <Button
               variant="outline"
               size="sm"
               className="mt-4"
               onClick={() => refetch()}
             >
               Thử lại
-            </AdminButton>
+            </Button>
           </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -606,67 +558,36 @@ export default function SocialFeeds() {
               Không tìm thấy bài viết nào khớp với điều kiện lọc hiện tại.
             </p>
             {hasFilterActive && (
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={handleResetFilter}
                 className="mt-3 text-xs font-semibold text-cyan-700 hover:underline"
               >
                 Xóa bộ lọc
-              </button>
+              </Button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             <DataTable columns={columns} rows={rows} />
 
-            {/* Pagination Controls đồng nhất với Users & StrategicPoints */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>Số dòng mỗi trang:</span>
-                <select
-                  value={size}
-                  onChange={(e) => {
-                    setSize(Number(e.target.value));
-                    setPage(0);
-                  }}
-                  className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-                <span className="ml-2">
-                  Hiển thị {rows.length > 0 ? page * size + 1 : 0} -{" "}
-                  {Math.min((page + 1) * size, totalElements)} trên {totalElements}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 0 || isLoading}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Trang trước
-                </AdminButton>
-                <span className="text-xs font-medium text-slate-600 px-2">
-                  Trang {page + 1} / {totalPages || 1}
-                </span>
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page + 1 >= totalPages || isLoading}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Trang sau
-                </AdminButton>
-              </div>
-            </div>
+            <Pagination
+              page={page}
+              size={size}
+              totalPages={totalPages}
+              totalElements={totalElements}
+              currentCount={rows.length}
+              itemLabel="tin"
+              loading={isLoading}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(0);
+              }}
+            />
           </div>
         )}
-      </AdminCard>
+      </Section>
 
       {/* Detail Modal */}
       <SocialFeedDetailModal

@@ -19,7 +19,7 @@ import {
 import { SiZalo } from "react-icons/si";
 import toast from "react-hot-toast";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag, { type TagTone } from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import { formatDateTime } from "@/helpers/dateHelper";
 import type {
@@ -28,6 +28,7 @@ import type {
   SocialRawFeed,
   SourcePlatform,
 } from "@/types/socialFeed";
+import Button from "@/components/ui/common/Button";
 
 interface SocialFeedDetailModalProps {
   open: boolean;
@@ -41,35 +42,33 @@ interface SocialFeedDetailModalProps {
 }
 
 
-export const getPlatformMeta = (platform: SourcePlatform) => {
+export const getPlatformMeta = (
+  platform: SourcePlatform
+): { label: string; icon: typeof FaFacebook | typeof SiZalo | typeof FaTiktok | typeof FaRobot; tone: TagTone } => {
   switch (platform) {
     case "FACEBOOK":
       return {
         label: "Facebook",
         icon: FaFacebook,
-        badgeClass: "bg-blue-50 text-blue-700 ring-blue-200",
-        color: "text-blue-600",
+        tone: "blue",
       };
     case "ZALO":
       return {
         label: "Zalo",
         icon: SiZalo,
-        badgeClass: "bg-cyan-50 text-cyan-700 ring-cyan-200",
-        color: "text-cyan-600",
+        tone: "info",
       };
     case "TIKTOK":
       return {
         label: "TikTok",
         icon: FaTiktok,
-        badgeClass: "bg-slate-100 text-slate-900 ring-slate-300",
-        color: "text-slate-900",
+        tone: "primary",
       };
     default:
       return {
         label: platform,
         icon: FaRobot,
-        badgeClass: "bg-slate-100 text-slate-700 ring-slate-200",
-        color: "text-slate-600",
+        tone: "default",
       };
   }
 };
@@ -171,14 +170,11 @@ export default function SocialFeedDetailModal({
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${platformMeta.badgeClass}`}
-              >
-                <PlatformIcon size={14} className={platformMeta.color} />
-                <span>{platformMeta.label}</span>
-              </span>
-              <StatusTag tone={statusMeta.tone}>{statusMeta.label}</StatusTag>
-              <StatusTag tone={dispatchMeta.tone}>{dispatchMeta.label}</StatusTag>
+              <Tag tone={platformMeta.tone} size="md" icon={<PlatformIcon size={13} />}>
+                {platformMeta.label}
+              </Tag>
+              <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
+              <Tag tone={dispatchMeta.tone}>{dispatchMeta.label}</Tag>
             </div>
 
             {feed.postUrl && (
@@ -200,14 +196,14 @@ export default function SocialFeedDetailModal({
               <span className="font-mono font-medium text-slate-800">
                 {feed.id}
               </span>
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => copyToClipboard(feed.id, "Mã bản ghi")}
                 className="text-slate-400 hover:text-cyan-700"
                 title="Sao chép ID"
               >
                 <FaCopy size={11} />
-              </button>
+              </Button>
             </div>
             <div className="flex items-center gap-1">
               <FaClock size={11} className="text-slate-400" />
@@ -225,14 +221,14 @@ export default function SocialFeedDetailModal({
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
               Nội dung bài viết gốc
             </h4>
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={() => copyToClipboard(feed.rawContent, "Nội dung bài viết")}
               className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-cyan-700"
             >
               <FaCopy size={11} />
               <span>Sao chép</span>
-            </button>
+            </Button>
           </div>
           <div className="max-h-52 overflow-y-auto rounded-md border border-slate-200 bg-white p-3 font-normal leading-relaxed text-slate-800 shadow-inner">
             <p className="whitespace-pre-line text-sm">{feed.rawContent}</p>
@@ -250,7 +246,7 @@ export default function SocialFeedDetailModal({
                 Kết quả phân tích từ AI
               </h4>
               {feed.status === "PENDING" && onEdit && (
-                <button
+                <Button variant="unstyled"
                   type="button"
                   onClick={() => onEdit(feed)}
                   className="ml-2 inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 hover:bg-amber-100"
@@ -258,7 +254,7 @@ export default function SocialFeedDetailModal({
                 >
                   <FaEdit size={10} />
                   <span>Sửa dữ liệu</span>
-                </button>
+                </Button>
               )}
             </div>
 
@@ -282,14 +278,13 @@ export default function SocialFeedDetailModal({
             <div>
               <span className="text-xs text-slate-500">Mức độ khẩn cấp:</span>
               <div className="mt-1 flex items-center gap-2">
-                <StatusTag tone={emergencyMeta.tone}>
+                <Tag tone={emergencyMeta.tone}>
                   {emergencyMeta.label}
-                </StatusTag>
+                </Tag>
                 {extracted?.isEmergency && (
-                  <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200">
-                    <FaExclamationTriangle size={10} />
+                  <Tag tone="danger" icon={<FaExclamationTriangle size={10} />}>
                     Sự cố khẩn cấp
-                  </span>
+                  </Tag>
                 )}
               </div>
             </div>
@@ -312,7 +307,7 @@ export default function SocialFeedDetailModal({
                     <FaPhoneAlt size={11} />
                     <span>{extracted.reporterPhone}</span>
                   </a>
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() =>
                       copyToClipboard(
@@ -323,7 +318,7 @@ export default function SocialFeedDetailModal({
                     className="text-slate-400 hover:text-cyan-700"
                   >
                     <FaCopy size={11} />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <p className="mt-1 text-sm text-slate-400">Không có trong tin</p>
@@ -369,7 +364,7 @@ export default function SocialFeedDetailModal({
             <div>
               <span className="text-xs text-slate-500">Phê duyệt (Approval):</span>
               <div className="mt-1 flex items-center gap-2">
-                <StatusTag tone={statusMeta.tone}>{statusMeta.label}</StatusTag>
+                <Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
                 {feed.approvalMode && (
                   <span className="text-xs font-medium text-slate-500">
                     ({feed.approvalMode === "AUTO" ? "Tự động" : "Thủ công"})
@@ -391,7 +386,7 @@ export default function SocialFeedDetailModal({
             <div>
               <span className="text-xs text-slate-500">Điều phối cứu hộ (Dispatch):</span>
               <div className="mt-1 flex items-center gap-2">
-                <StatusTag tone={dispatchMeta.tone}>{dispatchMeta.label}</StatusTag>
+                <Tag tone={dispatchMeta.tone}>{dispatchMeta.label}</Tag>
               </div>
               {feed.rescueRequestId && (
                 <div className="mt-1 flex items-center gap-1.5">
@@ -399,7 +394,7 @@ export default function SocialFeedDetailModal({
                   <span className="font-mono text-xs font-semibold text-cyan-700">
                     {rescueCode || (rescueDetail.isPending ? "Đang tải…" : "Không tải được mã")}
                   </span>
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() =>
                       copyToClipboard(rescueCode!, "Mã yêu cầu cứu hộ")
@@ -409,7 +404,7 @@ export default function SocialFeedDetailModal({
                     disabled={!rescueCode}
                   >
                     <FaCopy size={11} />
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -431,13 +426,13 @@ export default function SocialFeedDetailModal({
         {/* Debug / Raw Data Section */}
         <div className="border-t border-slate-200 pt-2">
           <div className="flex items-center justify-between">
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={() => setShowRawJson((prev) => !prev)}
               className="text-xs font-semibold text-cyan-700 hover:underline"
             >
               {showRawJson ? "Ẩn dữ liệu thô (JSON)" : "Xem dữ liệu thô (JSON)"}
-            </button>
+            </Button>
           </div>
 
           {showRawJson && (
@@ -453,7 +448,7 @@ export default function SocialFeedDetailModal({
             {feed.status === "PENDING" && (
               <>
                 {onApprove && (
-                  <AdminButton
+                  <Button
                     variant="primary"
                     size="md"
                     className="bg-emerald-600 hover:bg-emerald-700 font-semibold"
@@ -468,11 +463,11 @@ export default function SocialFeedDetailModal({
                     onClick={() => onApprove(feed.id)}
                   >
                     {isApproving ? "Đang phê duyệt..." : "Phê duyệt bài đăng"}
-                  </AdminButton>
+                  </Button>
                 )}
 
                 {onReject && (
-                  <AdminButton
+                  <Button
                     variant="outline"
                     size="md"
                     className="border-rose-300 text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-semibold"
@@ -487,11 +482,11 @@ export default function SocialFeedDetailModal({
                     onClick={() => onReject(feed.id)}
                   >
                     {isRejecting ? "Đang từ chối..." : "Từ chối bài đăng"}
-                  </AdminButton>
+                  </Button>
                 )}
 
                 {onEdit && (
-                  <AdminButton
+                  <Button
                     variant="outline"
                     size="md"
                     className="border-amber-300 text-amber-700 hover:bg-amber-50"
@@ -500,20 +495,20 @@ export default function SocialFeedDetailModal({
                     onClick={() => onEdit(feed)}
                   >
                     Chỉnh sửa dữ liệu
-                  </AdminButton>
+                  </Button>
                 )}
               </>
             )}
           </div>
 
-          <AdminButton
+          <Button
             variant="outline"
             size="md"
             onClick={onClose}
             disabled={isApproving || isRejecting}
           >
             Đóng
-          </AdminButton>
+          </Button>
         </div>
       </div>
     </Modal>

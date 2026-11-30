@@ -1,8 +1,9 @@
 import { FaCalendarAlt, FaEdit, FaFingerprint, FaImage } from "react-icons/fa";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import { itemUnitLabels, type ItemResponse } from "@/types/item";
+import Button from "@/components/ui/common/Button";
 
 interface ItemDetailModalProps {
   open: boolean;
@@ -49,12 +50,12 @@ export default function ItemDetailModal({
             <div>
               <h3 className="text-title-sm font-bold text-text">{item.name}</h3>
               <div className="mt-1 flex items-center gap-2">
-                <StatusTag tone="info">
+                <Tag tone="info">
                   Đơn vị: {itemUnitLabels[item.unit] || item.unit}
-                </StatusTag>
-                <StatusTag tone={item.isDeleted ? "danger" : "success"}>
+                </Tag>
+                <Tag tone={item.isDeleted ? "danger" : "success"}>
                   {item.isDeleted ? "Đã vô hiệu hóa" : "Đang sử dụng"}
-                </StatusTag>
+                </Tag>
               </div>
             </div>
           </div>
@@ -109,11 +110,11 @@ export default function ItemDetailModal({
 
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
-          <AdminButton variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             Đóng
-          </AdminButton>
+          </Button>
           {onEdit && (
-            <AdminButton
+            <Button
               variant="primary"
               size="sm"
               icon={<FaEdit size={12} />}
@@ -123,7 +124,7 @@ export default function ItemDetailModal({
               }}
             >
               Chỉnh sửa
-            </AdminButton>
+            </Button>
           )}
         </div>
       </div>

@@ -11,11 +11,12 @@ import {
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { upgradeToRescuerAccept } from "@/services/user";
 import type { RoleInTeam, UserListResponse, VerifiedStatus } from "@/types/user";
+import Button from "@/components/ui/common/Button";
 
 interface UserDetailModalProps {
   open: boolean;
@@ -135,13 +136,13 @@ export default function UserDetailModal({
               <h3 className="truncate text-base font-bold text-slate-900">
                 {user.fullName || "Chưa đặt tên"}
               </h3>
-              <StatusTag tone={roleMeta.tone}>{roleMeta.label}</StatusTag>
-              <StatusTag tone={verifiedMeta.tone}>{verifiedMeta.label}</StatusTag>
+              <Tag tone={roleMeta.tone}>{roleMeta.label}</Tag>
+              <Tag tone={verifiedMeta.tone}>{verifiedMeta.label}</Tag>
             </div>
 
             <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
               <span className="font-mono">Mã người dùng: {user.code || "Chưa có mã"}</span>
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={handleCopyId}
                 className="text-slate-400 hover:text-slate-600"
@@ -149,7 +150,7 @@ export default function UserDetailModal({
                 disabled={!user.code}
               >
                 <FaCopy size={12} />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -229,11 +230,11 @@ export default function UserDetailModal({
             </span>
             <div className="mt-1.5 flex items-center gap-2">
               {user.isDeleted ? (
-                <StatusTag tone="danger">Đã vô hiệu hóa / Xóa</StatusTag>
+                <Tag tone="danger">Đã vô hiệu hóa / Xóa</Tag>
               ) : user.isValidated ? (
-                <StatusTag tone="success">Đã xác thực OTP / Hoạt động</StatusTag>
+                <Tag tone="success">Đã xác thực OTP / Hoạt động</Tag>
               ) : (
-                <StatusTag tone="warning">Chưa kích hoạt OTP</StatusTag>
+                <Tag tone="warning">Chưa kích hoạt OTP</Tag>
               )}
             </div>
           </div>
@@ -256,7 +257,7 @@ export default function UserDetailModal({
         <div className="flex items-center justify-between border-t border-slate-100 pt-4">
           <div className="flex items-center gap-2">
             {user.verifiedStatus === "PENDING" && (
-              <AdminButton
+              <Button
                 variant="primary"
                 size="sm"
                 icon={<FaCheckCircle size={13} />}
@@ -264,10 +265,10 @@ export default function UserDetailModal({
                 onClick={handleApproveRescuer}
               >
                 {approving ? "Đang phê duyệt..." : "Duyệt làm Cứu hộ viên"}
-              </AdminButton>
+              </Button>
             )}
             {onEdit && (
-              <AdminButton
+              <Button
                 variant="outline"
                 size="sm"
                 icon={<FaEdit size={13} className="text-amber-600" />}
@@ -277,13 +278,13 @@ export default function UserDetailModal({
                 }}
               >
                 Chỉnh sửa
-              </AdminButton>
+              </Button>
             )}
           </div>
 
-          <AdminButton variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             Đóng
-          </AdminButton>
+          </Button>
         </div>
       </div>
     </Modal>

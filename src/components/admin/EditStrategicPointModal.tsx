@@ -12,7 +12,7 @@ import {
   FaWarehouse,
 } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import {
   hazardTypeLabel,
@@ -29,6 +29,7 @@ import type {
   MapPointDetailRes,
   SafePointType,
 } from "@/types/mapPoint";
+import FormField from "@/components/ui/common/FormField";
 
 interface EditStrategicPointModalProps {
   open: boolean;
@@ -295,7 +296,7 @@ export default function EditStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Tên kho cứu trợ <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <FormField
                   type="text"
                   value={warehouseName}
                   onChange={(e) => setWarehouseName(e.target.value)}
@@ -308,7 +309,7 @@ export default function EditStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Số điện thoại quản lý
                 </label>
-                <input
+                <FormField
                   type="tel"
                   value={managerPhone}
                   onChange={(e) => setManagerPhone(e.target.value)}
@@ -325,7 +326,7 @@ export default function EditStrategicPointModal({
                   Trạng thái hoạt động
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() => setWarehouseActive(true)}
                     className={`flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-semibold transition ${
@@ -336,8 +337,8 @@ export default function EditStrategicPointModal({
                   >
                     <FaCheckCircle className={warehouseActive ? "text-emerald-600" : "text-slate-400"} />
                     Đang hoạt động
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() => setWarehouseActive(false)}
                     className={`flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-semibold transition ${
@@ -348,7 +349,7 @@ export default function EditStrategicPointModal({
                   >
                     <FaTimesCircle className={!warehouseActive ? "text-rose-600" : "text-slate-400"} />
                     Tạm dừng hoạt động
-                  </button>
+                  </Button>
                 </div>
               </div>
             </>
@@ -361,7 +362,7 @@ export default function EditStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Tên điểm an toàn <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <FormField
                   type="text"
                   value={safePointName}
                   onChange={(e) => setSafePointName(e.target.value)}
@@ -374,7 +375,7 @@ export default function EditStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Loại điểm an toàn
                 </label>
-                <select
+                <FormField as="select"
                   value={safePointType}
                   onChange={(e) => setSafePointType(e.target.value as SafePointType)}
                   className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -384,14 +385,14 @@ export default function EditStrategicPointModal({
                       {opt.label}
                     </option>
                   ))}
-                </select>
+                </FormField>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Số điện thoại liên hệ
                 </label>
-                <input
+                <FormField
                   type="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
@@ -408,7 +409,7 @@ export default function EditStrategicPointModal({
                   Trạng thái tiếp nhận
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <button
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() => setSafePointActive(true)}
                     className={`flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-semibold transition ${
@@ -419,8 +420,8 @@ export default function EditStrategicPointModal({
                   >
                     <FaCheckCircle className={safePointActive ? "text-emerald-600" : "text-slate-400"} />
                     Đang mở cửa tiếp nhận
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="unstyled"
                     type="button"
                     onClick={() => setSafePointActive(false)}
                     className={`flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-semibold transition ${
@@ -431,7 +432,7 @@ export default function EditStrategicPointModal({
                   >
                     <FaTimesCircle className={!safePointActive ? "text-rose-600" : "text-slate-400"} />
                     Đã đóng / Hết chỗ
-                  </button>
+                  </Button>
                 </div>
               </div>
             </>
@@ -445,7 +446,7 @@ export default function EditStrategicPointModal({
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Loại hiểm họa
                   </label>
-                  <select
+                  <FormField as="select"
                     value={hazardType}
                     onChange={(e) => setHazardType(e.target.value as HazardType)}
                     className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -455,14 +456,14 @@ export default function EditStrategicPointModal({
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </FormField>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Trạng thái hiểm họa
                   </label>
-                  <select
+                  <FormField as="select"
                     value={hazardStatus}
                     onChange={(e) => setHazardStatus(e.target.value as HazardStatus)}
                     className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -472,7 +473,7 @@ export default function EditStrategicPointModal({
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </FormField>
                 </div>
               </div>
 
@@ -480,7 +481,7 @@ export default function EditStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Mô tả chi tiết
                 </label>
-                <textarea
+                <FormField as="textarea"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Mô tả mức độ nghiêm trọng, vật cản, phương tiện cần ứng phó..."
@@ -499,14 +500,14 @@ export default function EditStrategicPointModal({
                     {existingImages.map((url, idx) => (
                       <div key={idx} className="group relative aspect-video overflow-hidden rounded-md border border-slate-200 bg-slate-100">
                         <img src={url} alt="Hiện trường" className="h-full w-full object-cover" />
-                        <button
+                        <Button variant="unstyled"
                           type="button"
                           onClick={() => handleRemoveExistingImage(idx)}
                           className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-80 transition hover:bg-rose-600 hover:opacity-100"
                           title="Xóa ảnh này"
                         >
                           <FaTrash size={10} />
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -549,13 +550,13 @@ export default function EditStrategicPointModal({
                         className="flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-xs text-cyan-800"
                       >
                         <span className="max-w-[150px] truncate">{file.name}</span>
-                        <button
+                        <Button variant="unstyled"
                           type="button"
                           onClick={() => handleRemoveNewImage(idx)}
                           className="ml-0.5 text-cyan-600 hover:text-rose-600"
                         >
                           &times;
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -573,12 +574,12 @@ export default function EditStrategicPointModal({
 
           {/* Modal Actions */}
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-            <AdminButton variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+            <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
               Hủy
-            </AdminButton>
-            <AdminButton variant="primary" size="sm" type="submit" disabled={isSubmitting}>
+            </Button>
+            <Button variant="primary" size="sm" type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
-            </AdminButton>
+            </Button>
           </div>
         </form>
       </div>

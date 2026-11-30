@@ -14,11 +14,13 @@ import {
 } from "react-icons/fa";
 
 import Modal from "@/components/ui/common/Modal";
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
+import Button from "@/components/ui/common/Button";
 import { getNearbyCampaignTeams, assignTeamsToRescueRequest } from "@/services/assignment";
 import { emergencyLevelLabel } from "@/contants/mapPointLables";
 import type { RescueRequestRow } from "@/components/admin/RescueDetailModal";
 import type { RescueAssignmentRequest } from "@/types/assignment";
+import FormField from "@/components/ui/common/FormField";
 
 interface AssignRescueModalProps {
   open: boolean;
@@ -150,21 +152,21 @@ export default function AssignRescueModal({
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+              <Tag tone="default" className="font-mono">
                 #{rescue.code || "Chưa có mã"}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${
+              </Tag>
+              <Tag
+                tone={
                   isHigh
-                    ? "bg-rose-100 text-rose-800 ring-1 ring-rose-300"
+                    ? "danger"
                     : rescue.emergencyLevel === "MEDIUM"
-                      ? "bg-amber-100 text-amber-800 ring-1 ring-amber-300"
-                      : "bg-blue-100 text-blue-800 ring-1 ring-blue-300"
-                }`}
+                      ? "warning"
+                      : "blue"
+                }
+                icon={isHigh ? <FaExclamationTriangle size={10} /> : undefined}
               >
-                {isHigh && <FaExclamationTriangle size={10} className="text-rose-600" />}
-                <span>{emergencyLevelLabel[rescue.emergencyLevel] || rescue.emergencyLevel}</span>
-              </span>
+                {emergencyLevelLabel[rescue.emergencyLevel] || rescue.emergencyLevel}
+              </Tag>
             </div>
             {rescue.reporterPhone && rescue.reporterPhone !== "-" && (
               <a
@@ -201,7 +203,7 @@ export default function AssignRescueModal({
           </div>
           <div className="flex items-center gap-1.5">
             {RADIUS_OPTIONS.map((opt) => (
-              <button
+              <Button variant="unstyled"
                 key={opt.value}
                 type="button"
                 onClick={() => setRadiusInMeters(opt.value)}
@@ -212,16 +214,16 @@ export default function AssignRescueModal({
                 }`}
               >
                 {opt.label}
-              </button>
+              </Button>
             ))}
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={() => refetch()}
               title="Làm mới danh sách đội"
               className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
             >
               <FaSyncAlt size={11} className={isFetching ? "animate-spin" : ""} />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -289,10 +291,9 @@ export default function AssignRescueModal({
                         <span className="text-xs font-bold text-slate-900 truncate">
                           {team.teamName}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
-                          <FaCheckCircle size={9} />
-                          <span>Sẵn sàng</span>
-                        </span>
+                        <Tag tone="success" icon={<FaCheckCircle size={9} />}>
+                          Sẵn sàng
+                        </Tag>
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
@@ -310,12 +311,9 @@ export default function AssignRescueModal({
                         <div className="mt-1.5 flex flex-wrap items-center gap-1">
                           <FaTruck size={10} className="text-slate-400 shrink-0" />
                           {team.vehicles.map((v, idx) => (
-                            <span
-                              key={idx}
-                              className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
-                            >
+                            <Tag key={idx} tone="default">
                               {v}
-                            </span>
+                            </Tag>
                           ))}
                         </div>
                       )}
@@ -332,7 +330,7 @@ export default function AssignRescueModal({
           <label className="block text-xs font-semibold text-slate-700 mb-1">
             Ghi chú điều động / Lệnh tác chiến <span className="text-rose-500">*</span>
           </label>
-          <textarea
+          <FormField as="textarea"
             rows={2}
             value={generalNote}
             onChange={(e) => setGeneralNote(e.target.value)}
@@ -343,10 +341,10 @@ export default function AssignRescueModal({
 
         {/* Modal Actions */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
-          <AdminButton variant="outline" size="sm" onClick={onClose} disabled={assignMutation.isPending}>
+          <Button variant="outline" size="sm" onClick={onClose} disabled={assignMutation.isPending}>
             Hủy
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             icon={<FaAmbulance size={12} />}
@@ -357,7 +355,7 @@ export default function AssignRescueModal({
             {assignMutation.isPending
               ? "Đang điều động..."
               : `Xác nhận điều động (${selectedTeamIds.size} đội)`}
-          </AdminButton>
+          </Button>
         </div>
       </div>
     </Modal>

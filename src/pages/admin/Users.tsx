@@ -5,7 +5,6 @@ import {
   FaEdit,
   FaExclamationTriangle,
   FaEye,
-  FaFilter,
   FaIdCard,
   FaPhoneAlt,
   FaRedo,
@@ -16,12 +15,13 @@ import {
 import toast from "react-hot-toast";
 
 import {
-  AdminButton,
-  AdminCard,
   DataTable,
   type DataTableColumn,
-  StatusTag,
 } from "@/components/ui/admin/AdminUi";
+import Section from "@/components/ui/common/Section";
+import FormField from "@/components/ui/common/FormField";
+import PageTitle from "@/components/ui/common/PageTitle";
+import Pagination from "@/components/ui/common/Pagination";
 import UserDetailModal, {
   getRoleMeta,
   getVerifiedStatusMeta,
@@ -35,6 +35,8 @@ import type {
   UserListResponse,
   VerifiedStatus,
 } from "@/types/user";
+import Button from "@/components/ui/common/Button";
+import Tag from "@/components/ui/common/Tag";
 
 interface UserTableRow extends UserListResponse {
   key: string;
@@ -181,7 +183,7 @@ export default function Users() {
         const meta = getRoleMeta(record.currentRoleInTeam, record.role);
         return (
           <div className="flex flex-col gap-1 items-start">
-            <StatusTag tone={meta.tone}>{meta.label}</StatusTag>
+            <Tag tone={meta.tone}>{meta.label}</Tag>
             {record.teamName && (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
                 <FaUsers size={10} className="text-slate-400" />
@@ -197,7 +199,7 @@ export default function Users() {
       title: "Xác minh CCCD",
       render: (record) => {
         const meta = getVerifiedStatusMeta(record.verifiedStatus);
-        return <StatusTag tone={meta.tone}>{meta.label}</StatusTag>;
+        return <Tag tone={meta.tone}>{meta.label}</Tag>;
       },
     },
     {
@@ -205,12 +207,12 @@ export default function Users() {
       title: "Trạng thái",
       render: (record) => {
         if (record.isDeleted) {
-          return <StatusTag tone="danger">Đã xóa</StatusTag>;
+          return <Tag tone="danger">Đã xóa</Tag>;
         }
         if (record.isValidated) {
-          return <StatusTag tone="success">Hoạt động</StatusTag>;
+          return <Tag tone="success">Hoạt động</Tag>;
         }
-        return <StatusTag tone="default">Chưa kích hoạt</StatusTag>;
+        return <Tag tone="default">Chưa kích hoạt</Tag>;
       },
     },
     {
@@ -227,38 +229,45 @@ export default function Users() {
       title: "Hành động",
       className: "text-right",
       render: (record) => (
-        <div className="flex items-center justify-end gap-1.5">
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaEye size={13} />}
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-primary hover:bg-slate-100 hover:text-primary/80"
+            icon={<FaEye size={14} />}
             onClick={() => setSelectedUser(record)}
-          >
-            Xem
-          </AdminButton>
-          <AdminButton
-            variant="link"
-            size="sm"
-            className="text-amber-600 hover:text-amber-700"
-            icon={<FaEdit size={12} />}
+            title="Xem chi tiết"
+            aria-label="Xem chi tiết"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+            icon={<FaEdit size={14} />}
             onClick={() => {
               setUserToEdit(record);
               setIsFormOpen(true);
             }}
-          >
-            Sửa
-          </AdminButton>
+            title="Sửa"
+            aria-label="Sửa"
+          />
           {record.verifiedStatus === "PENDING" && (
-            <AdminButton
-              variant="link"
-              size="sm"
-              className="text-emerald-600 hover:text-emerald-700"
-              icon={<FaCheckCircle size={12} />}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+              icon={
+                approvingId === record.id ? (
+                  <FaRedo className="animate-spin" size={13} />
+                ) : (
+                  <FaCheckCircle size={14} />
+                )
+              }
               disabled={approvingId === record.id}
               onClick={() => handleQuickApprove(record)}
-            >
-              {approvingId === record.id ? "Đang duyệt..." : "Duyệt"}
-            </AdminButton>
+              title={approvingId === record.id ? "Đang duyệt..." : "Duyệt"}
+              aria-label={approvingId === record.id ? "Đang duyệt..." : "Duyệt"}
+            />
           )}
         </div>
       ),
@@ -276,77 +285,60 @@ export default function Users() {
   return (
     <div className="flex flex-col gap-5">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-title font-bold text-slate-900">
-            Quản lý Người Dùng
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Danh sách Người dân, Cứu hộ viên, Đội trưởng và Điều phối viên trên hệ thống.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <AdminButton
-            variant="outline"
-            size="sm"
-            icon={<FaRedo className={isFetching ? "animate-spin" : ""} size={12} />}
-            onClick={() => refetch()}
-          >
-            Làm mới
-          </AdminButton>
-          <AdminButton
-            variant="primary"
-            size="sm"
-            icon={<FaUserPlus size={13} />}
-            onClick={() => {
-              setUserToEdit(null);
-              setIsFormOpen(true);
-            }}
-          >
-            Thêm người dùng
-          </AdminButton>
-        </div>
-      </div>
+      <PageTitle
+        title="Quản lý Người Dùng"
+        subtitle="Danh sách Người dân, Cứu hộ viên, Đội trưởng và Điều phối viên trên hệ thống."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<FaRedo className={isFetching ? "animate-spin" : ""} size={12} />}
+              onClick={() => refetch()}
+            >
+              Làm mới
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<FaUserPlus size={13} />}
+              onClick={() => {
+                setUserToEdit(null);
+                setIsFormOpen(true);
+              }}
+            >
+              Thêm người dùng
+            </Button>
+          </>
+        }
+      />
 
       {/* Filters Card */}
-      <AdminCard>
+      <Section>
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <FaFilter size={12} />
-            <span>Bộ lọc người dùng</span>
-          </div>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {/* Filter: keyword search */}
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Tìm kiếm từ khóa
-              </label>
-              <div className="relative">
-                <FaSearch
-                    size={12}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="text"
-                  placeholder="Mã người dùng, họ tên, SĐT, số CCCD..."
-                  value={filter.keyword || ""}
-                  onChange={(e) => {
-                    setFilter((prev) => ({ ...prev, keyword: e.target.value }));
-                    setPage(0);
-                  }}
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-700 outline-none transition-colors placeholder:text-slate-400 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-                />
-              </div>
-            </div>
+            <FormField
+              label="Tìm kiếm từ khóa"
+              labelClassName="text-xs font-semibold text-slate-600"
+              fieldSize="sm"
+              icon={<FaSearch size={12} />}
+              type="text"
+              placeholder="Mã người dùng, họ tên, SĐT, số CCCD..."
+              value={filter.keyword || ""}
+              onChange={(e) => {
+                setFilter((prev) => ({ ...prev, keyword: e.target.value }));
+                setPage(0);
+              }}
+              className="text-slate-700 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            />
 
             {/* Filter: role & currentRoleInTeam */}
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Vai trò
               </label>
-              <select
+              <FormField as="select"
                 value={filter.role === "CITIZEN" ? "CITIZEN" : (filter.currentRoleInTeam || "")}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -379,7 +371,7 @@ export default function Users() {
                 <option value="LEADER">Đội trưởng (LEADER)</option>
                 <option value="COORDINATOR">Điều phối viên (COORDINATOR)</option>
                 <option value="ADMIN">Quản trị viên (ADMIN)</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Filter: verifiedStatus */}
@@ -387,7 +379,7 @@ export default function Users() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Xác minh CCCD
               </label>
-              <select
+              <FormField as="select"
                 value={filter.verifiedStatus || ""}
                 onChange={(e) => {
                   const val = (e.target.value as VerifiedStatus) || undefined;
@@ -400,7 +392,7 @@ export default function Users() {
                 <option value="PENDING">Chờ xác minh</option>
                 <option value="VERIFIED">Đã xác minh</option>
                 <option value="REJECTED">Bị từ chối</option>
-              </select>
+              </FormField>
             </div>
 
             {/* Filter: isValidated */}
@@ -408,7 +400,7 @@ export default function Users() {
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Trạng thái tài khoản
               </label>
-              <select
+              <FormField as="select"
                 value={
                   filter.isValidated === undefined
                     ? ""
@@ -429,33 +421,29 @@ export default function Users() {
                 <option value="">Tất cả trạng thái tài khoản</option>
                 <option value="true">Đã kích hoạt OTP</option>
                 <option value="false">Chưa kích hoạt OTP</option>
-              </select>
+              </FormField>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-slate-400">
-              Tổng số bản ghi:{" "}
-              <strong className="text-slate-700">{totalElements}</strong> người dùng
-            </span>
-
-            {hasFilterActive && (
-              <button
+          {hasFilterActive && (
+            <div className="flex justify-end">
+              <Button
+                variant="unstyled"
                 type="button"
                 onClick={handleResetFilter}
                 className="text-xs font-medium text-rose-600 hover:underline"
               >
                 Đặt lại bộ lọc
-              </button>
-            )}
-          </div>
+              </Button>
+            </div>
+          )}
         </div>
-      </AdminCard>
+      </Section>
 
       {/* Main Table Card */}
-      <AdminCard>
+      <Section padding="none" className="overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+          <div className="flex flex-col items-center justify-center px-5 py-16 text-slate-400">
             <FaRedo className="animate-spin text-2xl text-cyan-700" />
             <p className="mt-3 text-sm">Đang tải danh sách người dùng...</p>
           </div>
@@ -470,14 +458,14 @@ export default function Users() {
                 ? error.message
                 : "Vui lòng kiểm tra kết nối mạng hoặc thử lại."}
             </p>
-            <AdminButton
+            <Button
               variant="outline"
               size="sm"
               className="mt-4"
               onClick={() => refetch()}
             >
               Thử lại
-            </AdminButton>
+            </Button>
           </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -489,67 +477,36 @@ export default function Users() {
               Không tìm thấy bản ghi nào khớp với điều kiện lọc hiện tại.
             </p>
             {hasFilterActive && (
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={handleResetFilter}
                 className="mt-3 text-xs font-semibold text-cyan-700 hover:underline"
               >
                 Xóa bộ lọc
-              </button>
+              </Button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             <DataTable columns={columns} rows={rows} />
 
-            {/* Pagination Controls đồng nhất với StrategicPoints */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>Số dòng mỗi trang:</span>
-                <select
-                  value={size}
-                  onChange={(e) => {
-                    setSize(Number(e.target.value));
-                    setPage(0);
-                  }}
-                  className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-                <span className="ml-2">
-                  Hiển thị {rows.length > 0 ? page * size + 1 : 0} -{" "}
-                  {Math.min((page + 1) * size, totalElements)} trên {totalElements}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 0 || isLoading}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Trang trước
-                </AdminButton>
-                <span className="text-xs font-medium text-slate-600 px-2">
-                  Trang {page + 1} / {totalPages || 1}
-                </span>
-                <AdminButton
-                  variant="outline"
-                  size="sm"
-                  disabled={page + 1 >= totalPages || isLoading}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Trang sau
-                </AdminButton>
-              </div>
-            </div>
+            <Pagination
+              page={page}
+              size={size}
+              totalPages={totalPages}
+              totalElements={totalElements}
+              currentCount={rows.length}
+              itemLabel="người dùng"
+              loading={isLoading}
+              onPageChange={setPage}
+              onSizeChange={(nextSize) => {
+                setSize(nextSize);
+                setPage(0);
+              }}
+            />
           </div>
         )}
-      </AdminCard>
+      </Section>
 
       {/* Modal: Xem chi tiết thông tin người dùng */}
       <UserDetailModal

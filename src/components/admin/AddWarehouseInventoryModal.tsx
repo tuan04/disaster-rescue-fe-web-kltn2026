@@ -6,12 +6,15 @@ import {
   FaCheckSquare,
   FaPlus,
   FaRegSquare,
+  FaSearch,
   FaTrash,
   FaWarehouse,
 } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
 import Modal from "@/components/ui/common/Modal";
+import Tag from "@/components/ui/common/Tag";
 import { getItems } from "@/services/item";
 import { createWarehouseInventories } from "@/services/inventory";
 import { itemUnitLabels, type ItemResponse } from "@/types/item";
@@ -153,18 +156,17 @@ export default function AddWarehouseInventoryModal({
         </div>
 
         {/* Ô tìm kiếm mặt hàng */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            1. Tìm kiếm và chọn mặt hàng cứu trợ:
-          </label>
-          <input
-            type="text"
-            placeholder="Tìm theo tên vật phẩm (Áo phao, Nước đóng chai, Mì gói...)"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-          />
-        </div>
+        <FormField
+          label="1. Tìm kiếm và chọn mặt hàng cứu trợ:"
+          labelClassName="text-xs font-semibold text-slate-700"
+          fieldSize="sm"
+          icon={<FaSearch size={12} />}
+          type="text"
+          placeholder="Tìm theo tên vật phẩm (Áo phao, Nước đóng chai, Mì gói...)"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          className="rounded-lg text-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+        />
 
         {/* Danh sách vật phẩm có thể chọn */}
         <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2 space-y-1">
@@ -222,9 +224,7 @@ export default function AddWarehouseInventoryModal({
                   </div>
 
                   {existing && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200">
-                      Đã có trong kho
-                    </span>
+                    <Tag tone="default">Đã có trong kho</Tag>
                   )}
                 </div>
               );
@@ -239,13 +239,13 @@ export default function AddWarehouseInventoryModal({
               <label className="text-xs font-bold text-slate-800">
                 2. Số lượng nhập kho ({selectedEntries.length} mặt hàng đã chọn):
               </label>
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => setSelectedMap({})}
                 className="text-[11px] text-red-600 hover:underline"
               >
                 Bỏ chọn tất cả
-              </button>
+              </Button>
             </div>
 
             <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
@@ -267,15 +267,15 @@ export default function AddWarehouseInventoryModal({
 
                     <div className="flex items-center gap-2">
                       <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden">
-                        <button
+                        <Button variant="unstyled"
                           type="button"
                           onClick={() => handleQuantityChange(item.id, quantity - 1)}
                           disabled={quantity <= 1}
                           className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold disabled:opacity-40"
                         >
                           -
-                        </button>
-                        <input
+                        </Button>
+                        <FormField
                           type="number"
                           min={1}
                           value={quantity}
@@ -284,23 +284,23 @@ export default function AddWarehouseInventoryModal({
                           }
                           className="w-16 text-center text-xs font-bold text-slate-900 py-1 focus:outline-none"
                         />
-                        <button
+                        <Button variant="unstyled"
                           type="button"
                           onClick={() => handleQuantityChange(item.id, quantity + 1)}
                           className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
                         >
                           +
-                        </button>
+                        </Button>
                       </div>
 
-                      <button
+                      <Button variant="unstyled"
                         type="button"
                         onClick={() => toggleSelect(item)}
                         className="p-1 text-slate-400 hover:text-red-500"
                         title="Xóa món này"
                       >
                         <FaTrash size={12} />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
@@ -311,10 +311,10 @@ export default function AddWarehouseInventoryModal({
 
         {/* Footer */}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-          <AdminButton variant="outline" size="sm" type="button" onClick={onClose}>
+          <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Hủy bỏ
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             type="submit"
@@ -326,7 +326,7 @@ export default function AddWarehouseInventoryModal({
               : selectedEntries.length > 0
               ? `Nhập kho (${selectedEntries.length} mặt hàng)`
               : "Nhập hàng vào kho"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

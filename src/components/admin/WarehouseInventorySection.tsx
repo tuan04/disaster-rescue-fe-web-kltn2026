@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FaBoxes,
   FaCheck,
-  FaHandHoldingHeart,
   FaMinus,
   FaPlus,
   FaRedo,
@@ -13,14 +12,12 @@ import {
 } from "react-icons/fa";
 
 import {
-  AdminButton,
   DataTable,
   type DataTableColumn,
-  StatusTag,
   TableActions,
 } from "@/components/ui/admin/AdminUi";
 import AddWarehouseInventoryModal from "@/components/admin/AddWarehouseInventoryModal";
-import AllocateInventoryModal from "@/components/admin/AllocateInventoryModal";
+import Section from "@/components/ui/common/Section";
 import {
   deleteWarehouseInventory,
   getWarehouseInventories,
@@ -28,6 +25,9 @@ import {
 } from "@/services/inventory";
 import { itemUnitLabels } from "@/types/item";
 import type { WarehouseInventoryResponse } from "@/types/inventory";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
+import Tag from "@/components/ui/common/Tag";
 
 type WarehouseInventoryRow = WarehouseInventoryResponse & { key: string };
 
@@ -43,9 +43,6 @@ export default function WarehouseInventorySection({
   const queryClient = useQueryClient();
 
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [allocateModalOpen, setAllocateModalOpen] = useState(false);
-  const [allocateItem, setAllocateItem] =
-    useState<WarehouseInventoryResponse | null>(null);
 
   // Draft state map: id -> quantity
   const [draftMap, setDraftMap] = useState<Record<string, number>>({});
@@ -191,13 +188,12 @@ export default function WarehouseInventorySection({
           <div className="flex items-center gap-2">
             {/* Bộ điều khiển số lượng Inline */}
             <div
-              className={`flex items-center rounded-lg border overflow-hidden ${
-                isModified
+              className={`flex items-center rounded-lg border overflow-hidden ${isModified
                   ? "border-cyan-500 ring-1 ring-cyan-500 bg-cyan-50/30"
                   : "border-slate-300 bg-white"
-              }`}
+                }`}
             >
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => handleQuantityChange(record.id, currentDraft - 1)}
                 disabled={currentDraft <= 0}
@@ -205,42 +201,39 @@ export default function WarehouseInventorySection({
                 title="Giảm 1"
               >
                 <FaMinus size={9} />
-              </button>
+              </Button>
 
-              <input
+              <FormField
                 type="number"
                 min={0}
                 value={currentDraft}
                 onChange={(e) =>
                   handleQuantityChange(record.id, parseInt(e.target.value) || 0)
                 }
-                className={`w-14 text-center text-xs font-bold py-1 focus:outline-none ${
-                  isModified ? "text-cyan-800 font-extrabold" : "text-slate-900"
-                }`}
+                className={`w-14 text-center text-xs font-bold py-1 focus:outline-none ${isModified ? "text-cyan-800 font-extrabold" : "text-slate-900"
+                  }`}
               />
 
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => handleQuantityChange(record.id, currentDraft + 1)}
                 className="px-2 py-1 text-slate-600 hover:bg-slate-100 text-xs font-bold transition-colors"
                 title="Tăng 1"
               >
                 <FaPlus size={9} />
-              </button>
+              </Button>
             </div>
 
             <span className="text-xs text-slate-500">
               {itemUnitLabels[record.itemUnit]}
             </span>
 
-            <StatusTag tone={currentDraft > 0 ? "success" : "danger"}>
+            <Tag tone={currentDraft > 0 ? "success" : "danger"}>
               {currentDraft > 0 ? "Còn hàng" : "Hết hàng"}
-            </StatusTag>
+            </Tag>
 
             {isModified && (
-              <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                Gốc: {record.quantity}
-              </span>
+              <Tag tone="warning">Gốc: {record.quantity}</Tag>
             )}
           </div>
         );
@@ -257,69 +250,40 @@ export default function WarehouseInventorySection({
           showEdit={false}
           showDelete={true}
           onDelete={() => handleDelete(record)}
-        >
-          <AdminButton
-            variant="link"
-            size="sm"
-            icon={<FaHandHoldingHeart size={12} className="text-cyan-700" />}
-            disabled={record.quantity <= 0}
-            onClick={() => {
-              setAllocateItem(record);
-              setAllocateModalOpen(true);
-            }}
-            title={record.quantity <= 0 ? "Hết hàng để cấp phát" : "Cấp phát cho đội cứu hộ"}
-          >
-            Cấp phát
-          </AdminButton>
-        </TableActions>
+        />
       ),
     },
   ];
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+    <Section padding="none" className="overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3">
+      <div className="flex flex-col gap-2 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <FaWarehouse className="text-cyan-700" size={16} />
           <h4 className="text-sm font-bold text-slate-900">
             Vật tư tồn kho tại kho cứu trợ
           </h4>
-          <span className="rounded bg-cyan-50 px-2 py-0.5 text-xs font-semibold text-cyan-700 border border-cyan-200">
-            {inventories.length} mặt hàng
-          </span>
+          <Tag tone="info">{inventories.length} mặt hàng</Tag>
         </div>
 
         <div className="flex items-center gap-2">
-          <AdminButton
+          <Button
             variant="outline"
             size="sm"
             icon={<FaRedo className={isFetching ? "animate-spin" : ""} size={11} />}
             onClick={() => refetch()}
           >
             Làm mới
-          </AdminButton>
-          <AdminButton
-            variant="outline"
-            size="sm"
-            className="!text-cyan-800 !border-cyan-300 hover:!bg-cyan-50"
-            icon={<FaHandHoldingHeart size={12} className="text-cyan-700" />}
-            disabled={inventories.length === 0}
-            onClick={() => {
-              setAllocateItem(null);
-              setAllocateModalOpen(true);
-            }}
-          >
-            Cấp phát cho Đội
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             icon={<FaPlus size={11} />}
             onClick={() => setAddModalOpen(true)}
           >
             Nhập hàng
-          </AdminButton>
+          </Button>
         </div>
       </div>
 
@@ -335,7 +299,7 @@ export default function WarehouseInventorySection({
           Kho cứu trợ này hiện chưa có vật phẩm nào được nhập kho.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div>
           <DataTable<WarehouseInventoryRow>
             columns={columns}
             rows={rows}
@@ -343,7 +307,7 @@ export default function WarehouseInventorySection({
 
           {/* Thanh nổi thông báo và lưu thay đổi khi isDirty */}
           {isDirty && (
-            <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 shadow-sm animate-in fade-in slide-in-from-bottom-2">
+            <div className="m-4 flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 shadow-sm animate-in fade-in slide-in-from-bottom-2">
               <div className="flex items-center gap-2">
                 <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
                 <span className="font-semibold">
@@ -352,7 +316,7 @@ export default function WarehouseInventorySection({
               </div>
 
               <div className="flex items-center gap-2">
-                <AdminButton
+                <Button
                   variant="outline"
                   size="sm"
                   icon={<FaTimes size={10} />}
@@ -360,8 +324,8 @@ export default function WarehouseInventorySection({
                   disabled={updateMutation.isPending}
                 >
                   Hủy bỏ
-                </AdminButton>
-                <AdminButton
+                </Button>
+                <Button
                   variant="primary"
                   size="sm"
                   icon={<FaCheck size={10} />}
@@ -371,7 +335,7 @@ export default function WarehouseInventorySection({
                   {updateMutation.isPending
                     ? "Đang lưu..."
                     : `Lưu thay đổi (${changedItems.length})`}
-                </AdminButton>
+                </Button>
               </div>
             </div>
           )}
@@ -386,19 +350,6 @@ export default function WarehouseInventorySection({
         warehouseName={warehouseName}
         existingInventories={inventories}
       />
-
-      {/* Modal Cấp phát cho Đội */}
-      <AllocateInventoryModal
-        open={allocateModalOpen}
-        onClose={() => {
-          setAllocateModalOpen(false);
-          setAllocateItem(null);
-        }}
-        warehouseId={warehouseId}
-        warehouseName={warehouseName}
-        inventories={inventories}
-        initialSelectedItem={allocateItem}
-      />
-    </div>
+    </Section>
   );
 }

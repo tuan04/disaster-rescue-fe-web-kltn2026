@@ -3,9 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/common/Modal";
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import { createCampaign } from "@/services/campaignTeam";
 import type { CampaignResponse } from "@/types/rescueTeam";
+import FormField from "@/components/ui/common/FormField";
 
 export default function CreateCampaignModal({ onClose, onCreated }: {
   onClose: () => void;
@@ -51,20 +52,20 @@ export default function CreateCampaignModal({ onClose, onCreated }: {
   return <Modal open title="Tạo chiến dịch cứu hộ" onClose={() => { if (!mutation.isPending) onClose(); }}>
     <form onSubmit={submit} className="space-y-4">
       <label className="block text-sm font-semibold">Tên chiến dịch
-        <input autoFocus required maxLength={255} value={name} disabled={mutation.isPending}
+        <FormField autoFocus required maxLength={255} value={name} disabled={mutation.isPending}
           onChange={event => setName(event.target.value)} placeholder="Ví dụ: Cứu hộ miền Trung"
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
       </label>
       <label className="block text-sm font-semibold">Ngày bắt đầu
-        <input type="date" required value={startDate} disabled={mutation.isPending}
+        <FormField type="date" required value={startDate} disabled={mutation.isPending}
           onChange={event => setStartDate(event.target.value)}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
       </label>
       <p className="text-xs text-slate-500">Mã chiến dịch được cấp tự động khi tạo, ví dụ CAM-CHMT-001. Chiến dịch mới ở trạng thái đang hoạt động.</p>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <div className="flex justify-end gap-2">
-        <AdminButton type="button" variant="outline" disabled={mutation.isPending} onClick={onClose}>Hủy</AdminButton>
-        <AdminButton type="submit" variant="primary" disabled={mutation.isPending}>{mutation.isPending ? "Đang tạo…" : "Tạo chiến dịch"}</AdminButton>
+        <Button type="button" variant="outline" disabled={mutation.isPending} onClick={onClose}>Hủy</Button>
+        <Button type="submit" variant="primary" disabled={mutation.isPending}>{mutation.isPending ? "Đang tạo…" : "Tạo chiến dịch"}</Button>
       </div>
     </form>
   </Modal>;

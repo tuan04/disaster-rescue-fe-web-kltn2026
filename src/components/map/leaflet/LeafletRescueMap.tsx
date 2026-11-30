@@ -18,6 +18,8 @@ import type { RescueMapProps } from "../RescueMap";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+import Button from "@/components/ui/common/Button";
+import Tag from "@/components/ui/common/Tag";
 
 const clusteredPointTypes: PointType[] = [
   "SOS",
@@ -283,7 +285,7 @@ export default function LeafletRescueMap({
           >
             <Popup minWidth={260} maxWidth={320}>
               <div className="p-1 font-sans text-slate-800">
-                {dispatchTeam && <button type="button" disabled={dispatchOverlay?.locked} onClick={() => dispatchOverlay?.toggleTeam(dispatchTeam.id)} className="mb-3 w-full rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">{dispatchTeam.selected ? "Bỏ chọn đội" : "Chọn đội cho SOS này"}</button>}
+                {dispatchTeam && <Button variant="primary" disabled={dispatchOverlay?.locked} onClick={() => dispatchOverlay?.toggleTeam(dispatchTeam.id)} className="mb-3 w-full bg-teal-700 hover:bg-teal-800">{dispatchTeam.selected ? "Bỏ chọn đội" : "Chọn đội cho SOS này"}</Button>}
                 <div className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-base font-bold text-emerald-700">
                     <FaAmbulance size={18} />
@@ -292,9 +294,7 @@ export default function LeafletRescueMap({
                     <h3 className="text-sm font-bold leading-tight text-slate-900">
                       {teamName}
                     </h3>
-                    <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      Đội cứu hộ đang trực
-                    </span>
+                    <Tag tone="success">Đội cứu hộ đang trực</Tag>
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs text-slate-600">

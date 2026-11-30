@@ -2,11 +2,12 @@ import { FaEdit } from "react-icons/fa";
 import { useQuery } from "@tanstack/react-query";
 import { getUserNames } from "@/services/user";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import GisBoundaryMap from "@/components/admin/GisMap";
 import { formatDate } from "@/helpers/dateHelper";
 import { locationStatusMeta, type LocationPageResponse } from "@/types/location";
+import Button from "@/components/ui/common/Button";
 
 interface ZoneDetailModalProps {
   open: boolean;
@@ -40,16 +41,16 @@ export default function ZoneDetailModal({
         <div className="space-y-5">
           {/* Quick Badges */}
           <div className="flex flex-wrap items-center gap-2">
-            <StatusTag tone={locationStatusMeta[zone.status]?.tone || "default"}>
+            <Tag tone={locationStatusMeta[zone.status]?.tone || "default"}>
               {locationStatusMeta[zone.status]?.label || zone.status}
-            </StatusTag>
-            <StatusTag tone={zone.isActive ? "success" : "default"}>
+            </Tag>
+            <Tag tone={zone.isActive ? "success" : "default"}>
               {zone.isActive ? "Đang bật" : "Tạm tắt"}
-            </StatusTag>
+            </Tag>
             {zone.radiusMeters && (
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 font-medium">
+              <Tag tone="default">
                 Bán kính: {zone.radiusMeters.toLocaleString()} m
-              </span>
+              </Tag>
             )}
           </div>
 
@@ -111,7 +112,7 @@ export default function ZoneDetailModal({
           {/* Modal Actions */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             {onEdit && (
-              <AdminButton
+              <Button
                 variant="primary"
                 size="sm"
                 icon={<FaEdit size={12} />}
@@ -121,15 +122,15 @@ export default function ZoneDetailModal({
                 }}
               >
                 Chỉnh sửa
-              </AdminButton>
+              </Button>
             )}
-            <AdminButton
+            <Button
               variant="outline"
               size="sm"
               onClick={onClose}
             >
               Đóng
-            </AdminButton>
+            </Button>
           </div>
         </div>
       )}

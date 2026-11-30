@@ -34,17 +34,17 @@ const navItems = [
 export default function Sidebar({ collapsed }: SidebarProps) {
   return (
     <aside
-      className={`flex shrink-0 flex-col bg-primary text-white transition-all duration-200 ${
+      className={`flex h-full shrink-0 flex-col overflow-hidden bg-primary text-white transition-all duration-200 ${
         collapsed ? "w-20" : "w-60"
       }`}
     >
-      <div className="flex h-16 items-center justify-center border-b border-white/10 px-4">
+      <div className="flex h-16 shrink-0 items-center justify-center border-b border-white/10 px-4">
         <span className="whitespace-nowrap text-title-sm font-bold text-secondary">
           {collapsed ? "SOS" : "SOS Admin Panel"}
         </span>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 p-3">
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
         {navItems.map((item) => {
           const Icon = item.icon;
 
@@ -54,7 +54,7 @@ export default function Sidebar({ collapsed }: SidebarProps) {
               to={item.path}
               end={item.end}
               className={({ isActive }) =>
-                `flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${
+                `flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${
                   isActive ? "bg-secondary text-primary" : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`
               }

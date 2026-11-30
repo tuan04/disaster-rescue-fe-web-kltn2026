@@ -12,8 +12,9 @@ import {
   FaUniversity,
   FaWarehouse,
 } from "react-icons/fa";
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
+import FormField from "@/components/ui/common/FormField";
 import GisBoundaryMap from "@/components/admin/GisMap";
 import { hazardTypeLabel, safePointTypeLabel } from "@/contants/mapPointLables";
 import {
@@ -295,7 +296,7 @@ export default function CreateStrategicPointModal({
 
           <div className="grid gap-3">
             {categories.map((cat) => (
-              <button
+              <Button variant="unstyled"
                 key={cat.value}
                 type="button"
                 onClick={() => setCategory(cat.value)}
@@ -314,14 +315,14 @@ export default function CreateStrategicPointModal({
                   <span className="font-semibold">{cat.label}</span>
                   <p className="mt-0.5 text-xs opacity-70">{cat.desc}</p>
                 </div>
-              </button>
+              </Button>
             ))}
           </div>
 
           <div className="flex justify-end pt-2">
-            <AdminButton variant="primary" onClick={() => setStep(2)}>
+            <Button variant="primary" onClick={() => setStep(2)}>
               Tiếp tục
-            </AdminButton>
+            </Button>
           </div>
         </div>
       )}
@@ -329,44 +330,46 @@ export default function CreateStrategicPointModal({
       {step === 2 && (
         <div className="flex flex-col gap-4">
           {/* Back button */}
-          <button
+          <Button variant="unstyled"
             type="button"
             onClick={() => { setStep(1); setFormError(""); }}
             className="mb-1 inline-flex items-center gap-1 self-start text-xs font-semibold text-cyan-700 hover:underline"
           >
             ← Chọn lại loại điểm
-          </button>
+          </Button>
 
           {/* Address search */}
           <div ref={dropdownRef} className="relative">
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Tìm kiếm địa chỉ <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  searchAddress(e.target.value);
-                }}
-                onFocus={() => { if (searchResults.length > 0) setShowDropdown(true); }}
-                placeholder="Nhập địa chỉ để tìm kiếm..."
-                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-              />
-              {(isSearching || isReverseGeocoding) && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <FormField
+              label={
+                <>
+                  Tìm kiếm địa chỉ <span className="text-rose-500">*</span>
+                </>
+              }
+              labelClassName="text-xs font-semibold text-slate-600"
+              fieldSize="sm"
+              icon={<FaSearch size={12} />}
+              rightSlot={
+                isSearching || isReverseGeocoding ? (
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-cyan-600 border-t-transparent" />
-                </div>
-              )}
-            </div>
+                ) : undefined
+              }
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                searchAddress(e.target.value);
+              }}
+              onFocus={() => { if (searchResults.length > 0) setShowDropdown(true); }}
+              placeholder="Nhập địa chỉ để tìm kiếm..."
+              className="text-slate-700 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            />
 
             {showDropdown && searchResults.length > 0 && (
               <ul className="absolute z-[1000] mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
                 {searchResults.map((r) => (
                   <li key={r.place_id}>
-                    <button
+                    <Button variant="unstyled"
                       type="button"
                       onClick={() => handleSelectAddress(r)}
                       className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-cyan-50"
@@ -382,7 +385,7 @@ export default function CreateStrategicPointModal({
                           </div>
                         )}
                       </div>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -423,7 +426,7 @@ export default function CreateStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   Tên điểm <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <FormField
                   type="text"
                   value={safeName}
                   onChange={(e) => setSafeName(e.target.value)}
@@ -438,7 +441,7 @@ export default function CreateStrategicPointModal({
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {(Object.entries(safePointTypeLabel) as [SafePointType, string][]).map(([v, l]) => (
-                    <button
+                    <Button variant="unstyled"
                       key={v}
                       type="button"
                       onClick={() => setSafePointType(v)}
@@ -454,7 +457,7 @@ export default function CreateStrategicPointModal({
                         {getSafePointIcon(v)}
                       </span>
                       <span className="font-medium leading-tight">{l}</span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -463,7 +466,7 @@ export default function CreateStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   Số điện thoại liên hệ
                 </label>
-                <input
+                <FormField
                   type="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
@@ -486,7 +489,7 @@ export default function CreateStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   Tên kho <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <FormField
                   type="text"
                   value={warehouseName}
                   onChange={(e) => setWarehouseName(e.target.value)}
@@ -499,7 +502,7 @@ export default function CreateStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   SĐT quản lý kho
                 </label>
-                <input
+                <FormField
                   type="tel"
                   value={managerPhone}
                   onChange={(e) => setManagerPhone(e.target.value)}
@@ -522,7 +525,7 @@ export default function CreateStrategicPointModal({
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   Loại hiểm họa <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <FormField as="select"
                   value={hazardType}
                   onChange={(e) => setHazardType(e.target.value as HazardType)}
                   className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
@@ -530,14 +533,14 @@ export default function CreateStrategicPointModal({
                   {(Object.entries(hazardTypeLabel) as [HazardType, string][]).map(([v, l]) => (
                     <option key={v} value={v}>{l}</option>
                   ))}
-                </select>
+                </FormField>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   Mô tả tình huống
                 </label>
-                <textarea
+                <FormField as="textarea"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Mô tả chi tiết tình hình hiểm họa..."
@@ -578,17 +581,17 @@ export default function CreateStrategicPointModal({
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-            <AdminButton variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+            <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
               Hủy
-            </AdminButton>
-            <AdminButton
+            </Button>
+            <Button
               variant="primary"
               size="sm"
               onClick={handleSubmit}
               disabled={isSubmitting}
             >
               {isSubmitting ? "Đang tạo..." : "Tạo điểm chiến lược"}
-            </AdminButton>
+            </Button>
           </div>
         </div>
       )}

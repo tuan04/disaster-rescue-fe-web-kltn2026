@@ -136,7 +136,9 @@ const FilterPopoverHeader = ({
     <h1 className="text-base font-bold text-slate-900">{title}</h1>
 
     <Button
-      className="h-8 bg-slate-100 px-3 text-xs text-slate-700 hover:bg-slate-200"
+      variant="ghost"
+      size="sm"
+      className="bg-slate-100 px-3 text-slate-700 hover:bg-slate-200"
       onClick={onClear}
       disabled={clearDisabled}
     >
@@ -289,7 +291,8 @@ export default function MapPage() {
           horizontalOffset={-20}
           trigger={
             <Button
-              className="relative h-10 w-10 bg-secondary p-0! text-white"
+              size="icon"
+              className="relative bg-secondary text-white"
               onClick={() => setFilterOpen((value) => !value)}
               aria-label="Mở bộ lọc bản đồ"
             >
@@ -412,7 +415,8 @@ export default function MapPage() {
           horizontalOffset={-20}
           trigger={
             <Button
-              className="relative h-10 w-10 bg-secondary p-0! text-white"
+              size="icon"
+              className="relative bg-secondary text-white"
               onClick={() => setPostingTimeFilterOpen((value) => !value)}
               aria-label="Má»Ÿ bá»™ lá»c thá»i gian"
             >
@@ -436,7 +440,8 @@ export default function MapPage() {
               return (
                 <Button
                   key={option.hours}
-                  className={`h-9 border px-3 text-sm ${
+                  variant="outline"
+                  className={`px-3 text-sm ${
                     selected
                       ? "border-secondary bg-secondary/10 text-primary"
                       : "border-slate-200 bg-white text-slate-700 hover:border-secondary/50 hover:bg-white"
@@ -452,7 +457,8 @@ export default function MapPage() {
       </div>
 
       <Button
-        className="absolute bottom-5 right-2 z-1000 h-10 w-10 bg-white p-0! text-white! shadow-lg backdrop-blur-sm"
+        size="icon"
+        className="absolute bottom-5 right-2 z-1000 bg-white text-white! shadow-lg backdrop-blur-sm"
         onClick={handleLocateMe}
         aria-label="Lấy định vị của tôi"
       >

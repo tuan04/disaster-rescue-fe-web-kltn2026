@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FaCheckCircle, FaTruck } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import { updateCampaignTeam } from "@/services/campaignTeam";
 import {
@@ -11,6 +11,7 @@ import {
   type TeamResponse,
   type UpdateTeamRequest,
 } from "@/types/rescueTeam";
+import FormField from "@/components/ui/common/FormField";
 
 interface EditRescueTeamModalProps {
   open: boolean;
@@ -99,7 +100,7 @@ export default function EditRescueTeamModal({
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Tên đội cứu hộ <span className="text-danger">*</span>
             </label>
-            <input
+            <FormField
               type="text"
               required
               value={teamName}
@@ -120,7 +121,7 @@ export default function EditRescueTeamModal({
             {COMMON_RESCUE_VEHICLES.map((vehicle) => {
               const isSelected = selectedVehicles.includes(vehicle.value);
               return (
-                <button
+                <Button variant="unstyled"
                   type="button"
                   key={vehicle.value}
                   onClick={() => toggleVehicle(vehicle.value)}
@@ -136,29 +137,29 @@ export default function EditRescueTeamModal({
                     }`}
                   />
                   {vehicle.label}
-                </button>
+                </Button>
               );
             })}
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-          <AdminButton
+          <Button
             type="button"
             variant="outline"
             onClick={onClose}
             disabled={mutation.isPending}
           >
             Hủy
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button
             type="submit"
             variant="primary"
             disabled={mutation.isPending}
             icon={mutation.isPending ? undefined : <FaCheckCircle size={13} />}
           >
             {mutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

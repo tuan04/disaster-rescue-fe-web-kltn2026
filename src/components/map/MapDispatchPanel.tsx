@@ -6,6 +6,9 @@ import { getMapPointDetail } from "@/services/dispatch";
 import type { MapPointDetailRes } from "@/types/mapPoint";
 import type { TeamLocation } from "@/types/teamLocation";
 import { emergencyLevelLabel, rescueStatusLabel } from "@/contants/mapPointLables";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
+import Tag from "@/components/ui/common/Tag";
 
 export type DispatchOverlay = {
   requestId: string;
@@ -16,7 +19,6 @@ export type DispatchOverlay = {
 };
 type SosPoint = Extract<MapPointDetailRes, { pointType: "SOS" }>;
 const active = (status: string) => status === "ASSIGNED" || status === "ACCEPTED";
-const buttonClass = "rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function MapDispatchPanel({ point, locations, onClose, onOverlayChange }: {
   point: SosPoint;
@@ -96,20 +98,20 @@ export default function MapDispatchPanel({ point, locations, onClose, onOverlayC
     return () => onOverlayChange(null);
   }, [point.id, radius, searching, canAssign, teams, selected, toggleTeam, mutation.isPending, nearby.isFetching, nearby.isError, onOverlayChange]);
   return <aside aria-label="Điều phối cứu hộ" className="absolute bottom-3 left-3 z-[1000] max-h-[55vh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl sm:bottom-auto sm:top-16 sm:max-h-[calc(100%-5rem)] sm:w-[370px]">
-    <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Điều phối cứu hộ</h2><button type="button" disabled={mutation.isPending} onClick={onClose} aria-label="Đóng điều phối" className="rounded px-2 py-1 text-xl disabled:opacity-40">×</button></div>
+    <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Điều phối cứu hộ</h2><Button variant="unstyled" disabled={mutation.isPending} onClick={onClose} aria-label="Đóng điều phối" className="rounded px-2 py-1 text-xl disabled:opacity-40">×</Button></div>
     <p title={point.detail.code} className="font-mono text-sm font-bold">#{point.detail.code || "Chưa có mã"}</p>
-    <div className="my-2 flex flex-wrap gap-2 text-xs"><span className="rounded bg-red-50 px-2 py-1 text-red-700">{emergencyLevelLabel[point.detail.emergencyLevel] ?? "Chưa đánh giá"}</span><span className="rounded bg-teal-50 px-2 py-1 text-teal-800">{assigned.length || submitted ? "Đã phân công" : rescueStatusLabel[point.detail.status]}</span></div>
+    <div className="my-2 flex flex-wrap gap-2 text-xs"><Tag tone={point.detail.emergencyLevel === "HIGH" ? "danger" : point.detail.emergencyLevel === "MEDIUM" ? "warning" : "default"}>{emergencyLevelLabel[point.detail.emergencyLevel] ?? "Chưa đánh giá"}</Tag><Tag tone={assigned.length || submitted ? "info" : "warning"}>{assigned.length || submitted ? "Đã phân công" : rescueStatusLabel[point.detail.status]}</Tag></div>
     <p className="whitespace-pre-wrap break-words text-sm">{point.detail.content || "Chưa có mô tả"}</p>
     <p className="mt-2 text-sm text-slate-500">{point.address || "Chưa có địa chỉ"}</p>
     <p className="mt-1 text-xs text-slate-500">Gửi: {point.createdAt.replace("T", " ")}</p>
     {point.detail.reporterPhone && <a href={`tel:${point.detail.reporterPhone}`} className="my-2 inline-block text-sm font-semibold text-teal-700">Gọi {point.detail.reporterPhone}</a>}
     {assignments.isPending && <p role="status" className="py-3 text-sm">Đang kiểm tra phân công…</p>}
-    {assignments.isError && <p role="alert" className="py-3 text-sm text-red-700">Không kiểm tra được phân công. <button type="button" onClick={() => { void assignments.refetch(); }} className="underline">Thử lại</button></p>}
+    {assignments.isError && <p role="alert" className="py-3 text-sm text-red-700">Không kiểm tra được phân công. <Button variant="unstyled" onClick={() => { void assignments.refetch(); }} className="underline">Thử lại</Button></p>}
     {assigned.map(item => <p key={item.id} className="my-2 rounded-lg bg-teal-50 p-2 text-sm">{item.assignedTeamName} · {item.status === "ASSIGNED" ? "Chờ tiếp nhận" : "Đã tiếp nhận"}</p>)}
     {!validLocation && <p className="my-2 text-sm text-amber-700">Yêu cầu chưa có tọa độ hợp lệ.</p>}
     {canAssign && <>
-      <div className="my-3 flex items-center gap-2"><label className="text-sm">Bán kính <select disabled={mutation.isPending} value={radius} onChange={event => { setRadius(Number(event.target.value)); setSelected([]); }} className="rounded border border-slate-200 p-2">{[3000, 5000, 10000, 20000, 50000].map(value => <option key={value} value={value}>{value / 1000} km</option>)}</select></label>
-        <button type="button" disabled={mutation.isPending || nearby.isFetching} onClick={() => { setSearching(true); if (searching) void nearby.refetch(); }} className={buttonClass}>Tìm đội gần</button></div>
+      <div className="my-3 flex items-center gap-2"><label className="text-sm">Bán kính <FormField as="select" disabled={mutation.isPending} value={radius} onChange={event => { setRadius(Number(event.target.value)); setSelected([]); }} className="rounded border border-slate-200 p-2">{[3000, 5000, 10000, 20000, 50000].map(value => <option key={value} value={value}>{value / 1000} km</option>)}</FormField></label>
+        <Button variant="primary" className="bg-teal-700 hover:bg-teal-800" disabled={mutation.isPending || nearby.isFetching} onClick={() => { setSearching(true); if (searching) void nearby.refetch(); }}>Tìm đội gần</Button></div>
       {searching && <>
         <p className="mb-2 text-xs text-slate-500">Chọn đội bên dưới hoặc bấm điểm đội trên bản đồ. Bán kính theo đường thẳng, không phải tuyến di chuyển.</p>
         {nearby.isFetching ? <p role="status" className="py-3 text-sm">Đang tìm đội…</p> : nearby.isError ? <p role="alert" className="py-3 text-sm text-red-700">Không tải được đội. Bấm “Tìm đội gần” để thử lại.</p> : !teams.length ? <p className="py-3 text-sm text-slate-500">Không có đội sẵn sàng trong phạm vi. Thử mở rộng bán kính.</p> : teams.map(team => {
@@ -119,8 +121,8 @@ export default function MapDispatchPanel({ point, locations, onClose, onOverlayC
             <span className="min-w-0 text-sm"><strong>{team.teamName}</strong><span className="block text-xs text-slate-500">{team.totalParticipants ?? 0} thành viên · {team.vehicles?.join(", ") || "Chưa rõ phương tiện"}</span><span className="block text-xs text-slate-500">{team.leaderPhone || "Chưa có số điện thoại"}</span><span className="block text-xs text-slate-500">{location ? `Vị trí cập nhật: ${location.recordedAt?.replace("T", " ") || "Chưa rõ"}` : "Chưa có vị trí để hiển thị trên bản đồ"}</span></span>
           </label>;
         })}
-        <label className="mt-3 block text-sm font-medium">Ghi chú điều phối<textarea disabled={mutation.isPending} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-200 p-2" /></label>
-        <button type="button" disabled={!selectedTeams.length || !note.trim() || mutation.isPending || nearby.isFetching || nearby.isError} onClick={() => mutation.mutate()} className={`${buttonClass} mt-3 w-full`}>{mutation.isPending ? "Đang phân công…" : `Xác nhận phân công ${selectedTeams.length} đội`}</button>
+        <label className="mt-3 block text-sm font-medium">Ghi chú điều phối<FormField as="textarea" disabled={mutation.isPending} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-200 p-2" /></label>
+        <Button variant="primary" className="mt-3 w-full bg-teal-700 hover:bg-teal-800" disabled={!selectedTeams.length || !note.trim() || mutation.isPending || nearby.isFetching || nearby.isError} onClick={() => mutation.mutate()}>{mutation.isPending ? "Đang phân công…" : `Xác nhận phân công ${selectedTeams.length} đội`}</Button>
       </>}
     </>}
   </aside>;

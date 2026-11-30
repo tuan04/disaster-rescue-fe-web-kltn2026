@@ -11,7 +11,7 @@ import {
   FaWarehouse,
 } from "react-icons/fa";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import GisBoundaryMap from "@/components/admin/GisMap";
 import WarehouseInventorySection from "@/components/admin/WarehouseInventorySection";
@@ -23,6 +23,7 @@ import type {
   MapPointDetailRes,
   PointType,
 } from "@/types/mapPoint";
+import Button from "@/components/ui/common/Button";
 
 export interface StrategicPointRow {
   key: string;
@@ -110,18 +111,16 @@ export default function StrategicPointDetailModal({
                   {pointTypeLabel[point.pointType]}
                 </span>
                 {point.subTypeLabel && (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
-                    {point.subTypeLabel}
-                  </span>
+                  <Tag tone="default">{point.subTypeLabel}</Tag>
                 )}
-                <StatusTag tone={point.statusTone}>
+                <Tag tone={point.statusTone}>
                   {point.status}
-                </StatusTag>
+                </Tag>
               </div>
             </div>
           </div>
 
-          {/* Interactive Map Preview (chỉ hiển thị cho các điểm khác, ẩn khi là WARE_HOUSE để tối ưu giao diện quản lý tồn kho & cấp phát) */}
+          {/* Interactive Map Preview (chỉ hiển thị cho các điểm khác, ẩn khi là WARE_HOUSE để tối ưu giao diện quản lý tồn kho) */}
           {point.pointType !== "WARE_HOUSE" && (
             <div className="overflow-hidden rounded-lg border border-slate-200">
               <GisBoundaryMap
@@ -259,22 +258,22 @@ export default function StrategicPointDetailModal({
             <span>Thời gian tạo: {point.raw.createdAt || "N/A"}</span>
             <div className="flex items-center gap-2">
               {point.raw.pointType !== "SOS" && (
-                <AdminButton
+                <Button
                   variant="primary"
                   size="sm"
                   icon={<FaEdit size={12} />}
                   onClick={handleEdit}
                 >
                   Chỉnh sửa
-                </AdminButton>
+                </Button>
               )}
-              <AdminButton
+              <Button
                 variant="outline"
                 size="sm"
                 onClick={onClose}
               >
                 Đóng
-              </AdminButton>
+              </Button>
             </div>
           </div>
         </div>

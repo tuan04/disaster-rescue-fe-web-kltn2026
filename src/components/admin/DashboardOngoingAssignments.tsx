@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FiCheckCircle, FiClock, FiLayers, FiRefreshCw, FiUsers } from "react-icons/fi";
 import { getOngoingAssignments } from "@/services/dashboard";
+import Button from "@/components/ui/common/Button";
+import Section from "@/components/ui/common/Section";
+import Tag from "@/components/ui/common/Tag";
 
 function updatedLabel(value: string | null, now: number) {
   if (!value) return "Chưa có thời gian cập nhật";
@@ -30,16 +33,16 @@ export default function DashboardOngoingAssignments() {
     return () => window.clearInterval(timer);
   }, []);
   const data = query.data;
-  return <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_3px_14px_rgba(15,23,42,0.05)] sm:p-5" aria-labelledby="missions-heading">
+  return <Section padding="none" bodyClassName="p-4 sm:p-5" aria-labelledby="missions-heading">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 id="missions-heading" className="flex items-center gap-2 text-lg font-bold"><FiLayers className="text-teal-700" /> Nhiệm vụ đang thực hiện</h2>
-      <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-50"><FiRefreshCw className={query.isFetching ? "animate-spin" : ""} />Làm mới nhiệm vụ</button>
+      <Button variant="ghost" size="sm" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="font-semibold text-teal-700 hover:bg-teal-50"><FiRefreshCw className={query.isFetching ? "animate-spin" : ""} />Làm mới nhiệm vụ</Button>
     </div>
     {query.isError && <div role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
       Không tải được nhiệm vụ.{data && " Bảng đang hiển thị dữ liệu cũ."}
-      <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="ml-2 font-semibold underline disabled:opacity-50">Thử lại</button>
+      <Button variant="unstyled" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="ml-2 font-semibold underline disabled:opacity-50">Thử lại</Button>
     </div>}
-    <div className="max-h-[440px] overflow-auto" aria-busy={query.isFetching}>
+    <div className="relative max-h-[440px] overflow-auto" aria-busy={query.isFetching}>
       <table className="w-full min-w-[620px] text-left text-sm">
         <caption className="sr-only">Mỗi dòng là một phân công cho một đội cứu hộ.</caption>
         <thead className="bg-slate-100 text-slate-600"><tr>{["Mã yêu cầu", "Đội phụ trách", "Trạng thái", "Cập nhật"].map(label => <th key={label} scope="col" className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead>
@@ -52,7 +55,7 @@ export default function DashboardOngoingAssignments() {
               return <tr key={mission.assignmentId} className="border-b border-slate-100 last:border-0">
                 <td className="px-4 py-4 font-bold" title={mission.requestCode}>#{mission.requestCode || "Chưa có mã"}</td>
                 <td className="px-4 py-4"><span className="inline-flex items-center gap-2"><FiUsers className="shrink-0 text-teal-700" />{mission.teamName || "Chưa có tên đội"}</span></td>
-                <td className="px-4 py-4"><span className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${assigned ? "bg-amber-50 text-amber-700" : "bg-teal-50 text-teal-700"}`}>{assigned ? <FiClock /> : <FiCheckCircle />}{label}</span></td>
+                <td className="px-4 py-4"><Tag tone={assigned ? "warning" : "success"} size="md" icon={assigned ? <FiClock /> : <FiCheckCircle />}>{label}</Tag></td>
                 <td className="px-4 py-4 text-slate-500" title={mission.updatedAt ?? undefined}>{updatedLabel(mission.updatedAt, now)}</td>
               </tr>;
             })}
@@ -62,10 +65,10 @@ export default function DashboardOngoingAssignments() {
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
       <span aria-live="polite">{data ? `${data.totalElements} phân công · Một yêu cầu có thể có nhiều đội` : "Mỗi dòng là một phân công cho một đội"}</span>
       <div className="flex items-center gap-3">
-        <button type="button" disabled={page === 0 || query.isFetching} onClick={() => setPage(value => value - 1)} className="rounded border border-slate-200 px-3 py-1.5 disabled:opacity-40">Trước</button>
+        <Button variant="outline" size="sm" disabled={page === 0 || query.isFetching} onClick={() => setPage(value => value - 1)}>Trước</Button>
         <span>Trang {page + 1}/{Math.max(page + 1, data?.totalPages ?? 1)}</span>
-        <button type="button" disabled={query.isFetching || query.isError || !data || data.isLast || page + 1 >= data.totalPages} onClick={() => setPage(value => value + 1)} className="rounded border border-slate-200 px-3 py-1.5 disabled:opacity-40">Sau</button>
+        <Button variant="outline" size="sm" disabled={query.isFetching || query.isError || !data || data.isLast || page + 1 >= data.totalPages} onClick={() => setPage(value => value + 1)}>Sau</Button>
       </div>
     </div>
-  </section>;
+  </Section>;
 }

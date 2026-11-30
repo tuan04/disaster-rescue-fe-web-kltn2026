@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import Button from "./Button";
 
 type PopoverProps = {
   open: boolean;
@@ -87,8 +88,8 @@ export default function Popover({
 
       {open ? (
         <div className="fixed inset-0 z-50">
-          <button
-            type="button"
+          <Button
+            variant="unstyled"
             className="absolute inset-0"
             aria-label="Đóng popover"
             onClick={onClose}

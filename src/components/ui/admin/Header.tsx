@@ -50,11 +50,13 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
   ];
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-surface px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-surface px-6">
       <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onToggleSidebar}
-        className="bg-white! px-2! text-primary! hover:bg-slate-200!"
+        className="text-primary hover:bg-slate-100"
         aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
       >
         <FiSidebar size={18} />
@@ -66,7 +68,8 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
         className="w-64 p-2"
         trigger={
           <Button
-            className="gap-3 bg-white! text-primary! hover:bg-slate-200!"
+            variant="ghost"
+            className="gap-3 text-primary hover:bg-slate-100"
             onClick={() => setAccountOpen((value) => !value)}
           >
             <FaUser size={18} />
@@ -79,7 +82,8 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
             <Button
               key={item.label}
               type="button"
-              className="h-auto! w-full justify-start gap-3 bg-transparent! px-3! py-2! text-left text-sm font-medium text-text! hover:bg-slate-100!"
+              variant="ghost"
+              className="w-full justify-start gap-3 px-3 text-left text-sm font-medium text-text hover:bg-slate-100"
               onClick={item.onClick}
             >
               <span className="text-primary">{item.icon}</span>

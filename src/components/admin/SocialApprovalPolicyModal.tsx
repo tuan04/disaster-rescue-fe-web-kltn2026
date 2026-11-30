@@ -9,13 +9,15 @@ import {
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 
-import { AdminButton, StatusTag } from "@/components/ui/admin/AdminUi";
+import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
 import { updateSocialApprovalPolicy } from "@/services/socialFeed";
 import type {
   SocialApprovalPolicy,
   UpdateSocialApprovalPolicyRequest,
 } from "@/types/socialFeed";
+import Button from "@/components/ui/common/Button";
+import FormField from "@/components/ui/common/FormField";
 
 interface SocialApprovalPolicyModalProps {
   open: boolean;
@@ -134,9 +136,9 @@ export default function SocialApprovalPolicyModal({
                 <span className="text-sm font-semibold text-slate-800">
                   Trạng thái tự động phê duyệt
                 </span>
-                <StatusTag tone={enabled ? "success" : "default"}>
+                <Tag tone={enabled ? "success" : "default"}>
                   {enabled ? "ĐANG BẬT" : "ĐANG TẮT"}
-                </StatusTag>
+                </Tag>
               </div>
               <p className="text-xs text-slate-500">
                 {enabled
@@ -146,7 +148,7 @@ export default function SocialApprovalPolicyModal({
             </div>
 
             {/* Switch Toggle Button */}
-            <button
+            <Button variant="unstyled"
               type="button"
               role="switch"
               aria-checked={enabled}
@@ -160,7 +162,7 @@ export default function SocialApprovalPolicyModal({
                   enabled ? "translate-x-5" : "translate-x-0"
                 }`}
               />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -181,7 +183,7 @@ export default function SocialApprovalPolicyModal({
 
             {/* Percentage Display & Input */}
             <div className="flex items-center gap-2">
-              <input
+              <FormField
                 type="number"
                 min={0}
                 max={100}
@@ -224,7 +226,7 @@ export default function SocialApprovalPolicyModal({
           {/* Quick Presets */}
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
             <span className="text-xs text-slate-500 font-medium">Mức chọn nhanh:</span>
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={() => setMinConfidencePercent(85)}
               className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
@@ -234,8 +236,8 @@ export default function SocialApprovalPolicyModal({
               }`}
             >
               85% (Mở rộng)
-            </button>
-            <button
+            </Button>
+            <Button variant="unstyled"
               type="button"
               onClick={() => setMinConfidencePercent(90)}
               className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
@@ -245,8 +247,8 @@ export default function SocialApprovalPolicyModal({
               }`}
             >
               90% (Khuyến nghị chuẩn)
-            </button>
-            <button
+            </Button>
+            <Button variant="unstyled"
               type="button"
               onClick={() => setMinConfidencePercent(95)}
               className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
@@ -256,7 +258,7 @@ export default function SocialApprovalPolicyModal({
               }`}
             >
               95% (Nghiêm ngặt)
-            </button>
+            </Button>
           </div>
 
           {/* Dynamic Guideline / Alert Box */}
@@ -285,16 +287,16 @@ export default function SocialApprovalPolicyModal({
 
         {/* Modal Action Buttons */}
         <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
-          <AdminButton
+          <Button
             variant="outline"
             size="md"
             onClick={onClose}
             disabled={mutation.isPending}
           >
             Hủy bỏ
-          </AdminButton>
+          </Button>
 
-          <AdminButton
+          <Button
             type="submit"
             variant="primary"
             size="md"
@@ -308,7 +310,7 @@ export default function SocialApprovalPolicyModal({
             }
           >
             {mutation.isPending ? "Đang lưu cấu hình..." : "Lưu cấu hình"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

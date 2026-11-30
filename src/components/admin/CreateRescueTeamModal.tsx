@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaCheckCircle, FaTruck } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import { createTeamByAdmin, getActiveCampaigns } from "@/services/campaignTeam";
 import { getUserNames } from "@/services/user";
@@ -11,6 +11,7 @@ import {
   COMMON_RESCUE_VEHICLES,
   type CreateTeamByAdminRequest,
 } from "@/types/rescueTeam";
+import FormField from "@/components/ui/common/FormField";
 
 interface CreateRescueTeamModalProps {
   open: boolean;
@@ -125,7 +126,7 @@ export default function CreateRescueTeamModal({
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Tên đội cứu hộ <span className="text-danger">*</span>
             </label>
-            <input
+            <FormField
               type="text"
               required
               value={teamName}
@@ -139,7 +140,7 @@ export default function CreateRescueTeamModal({
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Chiến dịch cứu trợ <span className="text-danger">*</span>
             </label>
-            <select
+            <FormField as="select"
               required
               value={campaignId}
               onChange={(e) => setCampaignId(e.target.value)}
@@ -152,14 +153,14 @@ export default function CreateRescueTeamModal({
                   {camp.code ? `${camp.code} — ${camp.name}` : camp.name}
                 </option>
               ))}
-            </select>
+            </FormField>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Đội trưởng phụ trách <span className="text-danger">*</span>
             </label>
-            <select
+            <FormField as="select"
               required
               value={leaderId}
               onChange={(e) => setLeaderId(e.target.value)}
@@ -172,7 +173,7 @@ export default function CreateRescueTeamModal({
                   {user.name}
                 </option>
               ))}
-            </select>
+            </FormField>
           </div>
         </div>
 
@@ -186,7 +187,7 @@ export default function CreateRescueTeamModal({
             {COMMON_RESCUE_VEHICLES.map((vehicle) => {
               const isSelected = selectedVehicles.includes(vehicle.value);
               return (
-                <button
+                <Button variant="unstyled"
                   type="button"
                   key={vehicle.value}
                   onClick={() => toggleVehicle(vehicle.value)}
@@ -202,7 +203,7 @@ export default function CreateRescueTeamModal({
                     }`}
                   />
                   {vehicle.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -213,15 +214,15 @@ export default function CreateRescueTeamModal({
 
         {/* Modal Actions */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-          <AdminButton
+          <Button
             type="button"
             variant="outline"
             onClick={handleClose}
             disabled={mutation.isPending}
           >
             Hủy
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button
             type="submit"
             variant="primary"
             disabled={mutation.isPending}
@@ -230,7 +231,7 @@ export default function CreateRescueTeamModal({
             }
           >
             {mutation.isPending ? "Đang tạo..." : "Tạo đội cứu hộ"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

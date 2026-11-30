@@ -3,9 +3,10 @@ import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FaTimesCircle } from "react-icons/fa";
 
-import { AdminButton } from "@/components/ui/admin/AdminUi";
+import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import { rejectTeam } from "@/services/campaignTeam";
+import FormField from "@/components/ui/common/FormField";
 
 interface RejectTeamModalProps {
   open: boolean;
@@ -72,7 +73,7 @@ export default function RejectTeamModal({
           <label className="mb-1 block text-xs font-semibold text-slate-700">
             Lý do từ chối <span className="text-danger">*</span>
           </label>
-          <textarea
+          <FormField as="textarea"
             required
             rows={4}
             value={reason}
@@ -83,22 +84,22 @@ export default function RejectTeamModal({
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-          <AdminButton
+          <Button
             type="button"
             variant="outline"
             onClick={handleClose}
             disabled={mutation.isPending}
           >
             Hủy
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button variant="outline"
             type="submit"
             className="!bg-danger text-white hover:!bg-danger/90"
             disabled={mutation.isPending}
             icon={mutation.isPending ? undefined : <FaTimesCircle size={13} />}
           >
             {mutation.isPending ? "Đang xử lý..." : "Xác nhận từ chối"}
-          </AdminButton>
+          </Button>
         </div>
       </form>
     </Modal>

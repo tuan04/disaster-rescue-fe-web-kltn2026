@@ -82,3 +82,24 @@ export interface AdminUserResponse {
   createdAt: string;
   modifiedAt?: string | null;
 }
+
+export interface VolunteerProfileResponse {
+  cccdNumber?: string | null;
+  teamId?: string | null;
+  teamName?: string | null;
+  description?: string | null;
+  currentRoleInTeam?: RoleInTeam | null;
+  verifiedStatus?: VerifiedStatus | null;
+}
+
+export interface UserProfileResponse {
+  id: string;
+  code?: string | null;
+  fullName?: string | null;
+  phone?: string | null;
+  sex?: SexEnum | null;
+  avatarUrl?: string | null;
+  role?: UserSystemRole | null;
+  birthDate?: string | null;
+  volunteerProfile?: VolunteerProfileResponse | null;
+}

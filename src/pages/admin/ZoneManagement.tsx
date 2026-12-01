@@ -127,13 +127,8 @@ export default function ZoneManagement() {
       title: "Khu vực điều phối",
       render: (record) => (
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-secondary">
-            <FaLayerGroup size={18} />
-          </div>
-          <div>
-            <div className="font-semibold text-text">{record.name}</div>
-            <div className="mt-1 font-mono text-xs text-slate-500 select-all">{record.code || "Chưa có mã"}</div>
-          </div>
+          <div className="font-semibold text-text">{record.name}</div>
+          <div className="mt-1 text-xs text-slate-500 select-all">{record.code || "Chưa có mã"}</div>
         </div>
       ),
     },

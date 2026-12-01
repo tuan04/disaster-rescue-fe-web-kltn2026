@@ -152,7 +152,7 @@ export default function AssignRescueModal({
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2">
-              <Tag tone="default" className="font-mono">
+              <Tag tone="default">
                 #{rescue.code || "Chưa có mã"}
               </Tag>
               <Tag
@@ -183,7 +183,7 @@ export default function AssignRescueModal({
             <FaMapMarkerAlt className="mt-0.5 shrink-0 text-rose-500" size={12} />
             <div>
               <p className="font-medium text-slate-900">{rescue.address}</p>
-              <p className="font-mono text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 Tọa độ: {rescue.latitude.toFixed(5)}, {rescue.longitude.toFixed(5)}
               </p>
             </div>
@@ -299,7 +299,7 @@ export default function AssignRescueModal({
                       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                         <div className="flex items-center gap-1">
                           <FaPhoneAlt size={10} className="text-slate-400" />
-                          <span className="font-mono">{team.leaderPhone || "Chưa có SĐT"}</span>
+                          <span>{team.leaderPhone || "Chưa có SĐT"}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <FaUsers size={11} className="text-slate-400" />

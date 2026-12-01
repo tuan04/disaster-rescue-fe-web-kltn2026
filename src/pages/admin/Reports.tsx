@@ -225,7 +225,7 @@ export default function Reports() {
 
         return (
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-800">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
               <span>{code}</span>
               <Button variant="unstyled"
                 type="button"
@@ -318,7 +318,7 @@ export default function Reports() {
               </span>
             </div>
             {hasCoords && (
-              <span className="text-[10px] text-slate-400 font-mono pl-4">
+              <span className="text-[10px] text-slate-400 pl-4">
                 [{record.latitude?.toFixed(4)}, {record.longitude?.toFixed(4)}]
               </span>
             )}

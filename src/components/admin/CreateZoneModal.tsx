@@ -1,11 +1,11 @@
 import { useState, useMemo } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FaCheckCircle } from "react-icons/fa";
+import { FaCheckCircle, FaDrawPolygon, FaTrash } from "react-icons/fa";
 
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
-import GisBoundaryMap from "@/components/admin/GisMap";
+import MapPickerModal from "@/components/admin/MapPickerModal";
 import { createLocation } from "@/services/location";
 import { getUserNames } from "@/services/user";
 import type {
@@ -32,6 +32,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
 
   // Polygon points state: Leaflet [lat, lng][]
   const [polygonPoints, setPolygonPoints] = useState<[number, number][]>([]);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
 
   // Fetch users for manager dropdown
   const { data: userOptions = [], isLoading: isLoadingUsers } = useQuery({
@@ -118,12 +119,15 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
   };
 
   return (
-    <Modal
-      open={open}
-      title="Tạo mới khu vực điều phối"
-      size="2xl"
-      onClose={handleClose}
-    >
+    <>
+      <Modal
+        open={open}
+        title="Tạo mới khu vực điều phối"
+        size="xl"
+        onClose={() => {
+          if (!mapPickerOpen) handleClose();
+        }}
+      >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Basic Information */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -217,12 +221,46 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
           </div>
         </div>
 
-        {/* GIS Boundary Map Section */}
-        <div className="border-t border-slate-100 pt-3">
-          <GisBoundaryMap
-            points={polygonPoints}
-            onChange={setPolygonPoints}
-          />
+        {/* GIS Boundary Map Picker Trigger */}
+        <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="block text-xs font-semibold text-slate-700">
+              Ranh giới khu vực (GIS)
+            </span>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {polygonPoints.length >= 3
+                ? `Đã thiết lập đa giác gồm ${polygonPoints.length} đỉnh tọa độ.`
+                : polygonPoints.length > 0
+                  ? `Đang có ${polygonPoints.length} đỉnh (cần ít nhất 3 đỉnh để tạo đa giác).`
+                  : "Chưa vẽ ranh giới (tùy chọn). Mở bản đồ để tìm khu vực và khoanh vùng."}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {polygonPoints.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-danger hover:bg-red-50"
+                icon={<FaTrash size={11} />}
+                onClick={() => setPolygonPoints([])}
+              >
+                Xóa vùng
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={<FaDrawPolygon size={13} className="text-cyan-700" />}
+              onClick={() => setMapPickerOpen(true)}
+            >
+              {polygonPoints.length > 0
+                ? "Chỉnh sửa ranh giới"
+                : "Vẽ ranh giới trên bản đồ"}
+            </Button>
+          </div>
         </div>
 
         {/* Modal Actions */}
@@ -248,6 +286,16 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
           </Button>
         </div>
       </form>
-    </Modal>
+      </Modal>
+
+      <MapPickerModal
+        open={mapPickerOpen}
+        onClose={() => setMapPickerOpen(false)}
+        mode="polygon"
+        title="Vẽ ranh giới khu vực trên bản đồ"
+        initialPolygon={polygonPoints}
+        onConfirmPolygon={(points) => setPolygonPoints(points)}
+      />
+    </>
   );
 }

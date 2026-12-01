@@ -76,7 +76,7 @@ export default function Campaigns() {
                 {
                   key: "code",
                   title: "Mã chiến dịch",
-                  className: "whitespace-nowrap font-mono select-all",
+                  className: "whitespace-nowrap select-all",
                   render: (campaign) => campaign.code || "Chưa có mã",
                 },
                 {

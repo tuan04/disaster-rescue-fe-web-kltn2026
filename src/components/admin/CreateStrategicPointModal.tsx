@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   FaCampground,
   FaExclamationTriangle,
   FaHospital,
+  FaMapMarkedAlt,
   FaMapMarkerAlt,
-  FaSearch,
   FaShieldAlt,
   FaTint,
   FaUniversity,
@@ -15,7 +15,8 @@ import {
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import FormField from "@/components/ui/common/FormField";
-import GisBoundaryMap from "@/components/admin/GisMap";
+import MapPickerModal from "@/components/admin/MapPickerModal";
+import PlaceSearchBox from "@/components/map/PlaceSearchBox";
 import { hazardTypeLabel, safePointTypeLabel } from "@/contants/mapPointLables";
 import {
   createHazardReport,
@@ -23,41 +24,34 @@ import {
   createWarehouse,
 } from "@/services/dispatch";
 import type { HazardType, SafePointType } from "@/types/mapPoint";
-import {
-  getGoongPlaceDetail,
-  reverseGeocodeGoong,
-  searchGoongPlaces,
-} from "@/services/goong";
-import type { GoongPrediction } from "@/types/goong";
 
 // ---------- Props ----------
 interface CreateStrategicPointModalProps {
   open: boolean;
   onClose: () => void;
+  /** Nếu truyền, bỏ qua bước chọn loại điểm và mở thẳng form tạo loại điểm tương ứng */
+  fixedCategory?: PointCategory;
 }
 
 type PointCategory = "SAFE_ZONE" | "WARE_HOUSE" | "HAZARD";
-
-// Default center: Ho Chi Minh City
-const DEFAULT_CENTER: [number, number] = [10.8231, 106.6297];
 
 // ---------- Component ----------
 export default function CreateStrategicPointModal({
   open,
   onClose,
+  fixedCategory,
 }: CreateStrategicPointModalProps) {
   const queryClient = useQueryClient();
 
   // Steps
-  const [step, setStep] = useState<1 | 2>(1);
-  const [category, setCategory] = useState<PointCategory>("SAFE_ZONE");
+  const [step, setStep] = useState<1 | 2>(fixedCategory ? 2 : 1);
+  const [category, setCategory] = useState<PointCategory>(fixedCategory ?? "SAFE_ZONE");
 
   // Map / location
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState<number | "">("");
   const [longitude, setLongitude] = useState<number | "">("");
-  const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
-  const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
 
   // Safe Zone fields
   const [safeName, setSafeName] = useState("");
@@ -73,26 +67,18 @@ export default function CreateStrategicPointModal({
   const [description, setDescription] = useState("");
   const [hazardImages, setHazardImages] = useState<File[]>([]);
 
-  // Address search
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<GoongPrediction[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
   // Error
   const [formError, setFormError] = useState("");
 
   // Reset on open/close
   useEffect(() => {
     if (!open) {
-      setStep(1);
-      setCategory("SAFE_ZONE");
+      setStep(fixedCategory ? 2 : 1);
+      setCategory(fixedCategory ?? "SAFE_ZONE");
       setAddress("");
       setLatitude("");
       setLongitude("");
-      setMapCenter(DEFAULT_CENTER);
+      setMapPickerOpen(false);
       setSafeName("");
       setSafePointType("EVACUATION_CENTER");
       setContactPhone("");
@@ -101,92 +87,12 @@ export default function CreateStrategicPointModal({
       setHazardType("FLOOD_DEEP");
       setDescription("");
       setHazardImages([]);
-      setSearchQuery("");
-      setSearchResults([]);
       setFormError("");
+    } else if (fixedCategory) {
+      setStep(2);
+      setCategory(fixedCategory);
     }
-  }, [open]);
-
-  // Click outside dropdown
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setShowDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  // Goong autocomplete search
-  const searchAddress = useCallback((q: string) => {
-    const trimmed = q.trim();
-    if (trimmed.length < 2) {
-      setSearchResults([]);
-      setShowDropdown(false);
-      return;
-    }
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-
-    searchTimeoutRef.current = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const predictions = await searchGoongPlaces(trimmed);
-        setSearchResults(predictions);
-        setShowDropdown(predictions.length > 0);
-      } catch {
-        setSearchResults([]);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 350);
-  }, []);
-
-  // Select from Goong autocomplete
-  const handleSelectAddress = async (prediction: GoongPrediction) => {
-    setIsSearching(true);
-    try {
-      const detail = await getGoongPlaceDetail(prediction.place_id);
-      if (detail && detail.geometry?.location) {
-        const lat = detail.geometry.location.lat;
-        const lng = detail.geometry.location.lng;
-        const fullAddress = detail.formatted_address || prediction.description;
-        setAddress(fullAddress);
-        setSearchQuery(fullAddress);
-        setLatitude(lat);
-        setLongitude(lng);
-        setMapCenter([lat, lng]);
-      } else {
-        setAddress(prediction.description);
-        setSearchQuery(prediction.description);
-      }
-    } catch {
-      setAddress(prediction.description);
-      setSearchQuery(prediction.description);
-    } finally {
-      setIsSearching(false);
-      setShowDropdown(false);
-    }
-  };
-
-  // Click on map → reverse geocode via Goong
-  const handleMapClick = useCallback(async (lat: number, lng: number) => {
-    setLatitude(lat);
-    setLongitude(lng);
-    setMapCenter([lat, lng]);
-    setIsReverseGeocoding(true);
-    try {
-      const resolved = await reverseGeocodeGoong(lat, lng);
-      if (resolved) {
-        setAddress(resolved);
-        setSearchQuery(resolved);
-      }
-    } catch (err) {
-      console.warn("Lỗi phân giải địa chỉ qua Goong:", err);
-    } finally {
-      setIsReverseGeocoding(false);
-    }
-  }, []);
+  }, [open, fixedCategory]);
 
   // Create mutations
   const warehouseMutation = useMutation({
@@ -198,6 +104,7 @@ export default function CreateStrategicPointModal({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["strategic-points"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-warehouses"] });
       toast.success("Tạo kho cứu trợ thành công!");
       onClose();
     },
@@ -285,9 +192,31 @@ export default function CreateStrategicPointModal({
 
   const hasPin = latitude !== "" && longitude !== "";
 
+  const modalTitle =
+    fixedCategory === "WARE_HOUSE"
+      ? "Tạo kho cứu trợ mới"
+      : fixedCategory === "SAFE_ZONE"
+        ? "Tạo điểm an toàn mới"
+        : fixedCategory === "HAZARD"
+          ? "Tạo điểm nguy hiểm mới"
+          : "Tạo điểm chiến lược mới";
+
+  const submitLabel =
+    fixedCategory === "WARE_HOUSE"
+      ? "Tạo kho cứu trợ"
+      : "Tạo điểm chiến lược";
+
   // ---------- Render ----------
   return (
-    <Modal open={open} title="Tạo điểm chiến lược mới" size="2xl" onClose={onClose}>
+    <>
+      <Modal
+        open={open}
+        title={modalTitle}
+        size="xl"
+        onClose={() => {
+          if (!mapPickerOpen) onClose();
+        }}
+      >
       {step === 1 && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-slate-500">
@@ -330,88 +259,69 @@ export default function CreateStrategicPointModal({
       {step === 2 && (
         <div className="flex flex-col gap-4">
           {/* Back button */}
-          <Button variant="unstyled"
-            type="button"
-            onClick={() => { setStep(1); setFormError(""); }}
-            className="mb-1 inline-flex items-center gap-1 self-start text-xs font-semibold text-cyan-700 hover:underline"
-          >
-            ← Chọn lại loại điểm
-          </Button>
+          {!fixedCategory && (
+            <Button variant="unstyled"
+              type="button"
+              onClick={() => { setStep(1); setFormError(""); }}
+              className="mb-1 inline-flex items-center gap-1 self-start text-xs font-semibold text-cyan-700 hover:underline"
+            >
+              ← Chọn lại loại điểm
+            </Button>
+          )}
 
-          {/* Address search */}
-          <div ref={dropdownRef} className="relative">
-            <FormField
-              label={
-                <>
-                  Tìm kiếm địa chỉ <span className="text-rose-500">*</span>
-                </>
-              }
-              labelClassName="text-xs font-semibold text-slate-600"
-              fieldSize="sm"
-              icon={<FaSearch size={12} />}
-              rightSlot={
-                isSearching || isReverseGeocoding ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-cyan-600 border-t-transparent" />
-                ) : undefined
-              }
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                searchAddress(e.target.value);
-              }}
-              onFocus={() => { if (searchResults.length > 0) setShowDropdown(true); }}
-              placeholder="Nhập địa chỉ để tìm kiếm..."
-              className="text-slate-700 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-            />
+          {/* Chọn vị trí: tìm nhanh địa chỉ hoặc mở bản đồ toàn màn hình */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-600">
+              Vị trí &amp; địa chỉ <span className="text-rose-500">*</span>
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <PlaceSearchBox
+                className="flex-1"
+                value={address}
+                onValueChange={(val) => {
+                  setAddress(val);
+                  if (!val.trim()) {
+                    setLatitude("");
+                    setLongitude("");
+                  }
+                }}
+                onSelect={(place) => {
+                  setAddress(place.address);
+                  setLatitude(place.latitude);
+                  setLongitude(place.longitude);
+                  setFormError("");
+                }}
+                placeholder="Tìm địa chỉ nhanh hoặc bấm chọn trên bản đồ..."
+              />
 
-            {showDropdown && searchResults.length > 0 && (
-              <ul className="absolute z-[1000] mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-                {searchResults.map((r) => (
-                  <li key={r.place_id}>
-                    <Button variant="unstyled"
-                      type="button"
-                      onClick={() => handleSelectAddress(r)}
-                      className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-cyan-50"
-                    >
-                      <FaMapMarkerAlt className="mt-1 shrink-0 text-cyan-600" size={13} />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-slate-800 line-clamp-1">
-                          {r.structured_formatting?.main_text || r.description}
-                        </div>
-                        {r.structured_formatting?.secondary_text && (
-                          <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                            {r.structured_formatting.secondary_text}
-                          </div>
-                        )}
-                      </div>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+              <Button
+                type="button"
+                variant="outline"
+                icon={<FaMapMarkedAlt size={13} className="text-cyan-700" />}
+                onClick={() => setMapPickerOpen(true)}
+                className="shrink-0"
+              >
+                {hasPin ? "Đổi trên bản đồ" : "Chọn trên bản đồ"}
+              </Button>
+            </div>
+
+            {hasPin ? (
+              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                <FaMapMarkerAlt size={11} className="shrink-0 text-cyan-700" />
+                <span>
+                  Tọa độ đã chọn:{" "}
+                  <strong className="font-medium text-slate-800">
+                    {(latitude as number).toFixed(6)},{" "}
+                    {(longitude as number).toFixed(6)}
+                  </strong>
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">
+                Gõ tên địa điểm để chọn nhanh, hoặc bấm &quot;Chọn trên bản đồ&quot; để mở bản đồ toàn màn hình tìm và ghim vị trí.
+              </p>
             )}
           </div>
-
-          {/* Interactive Map */}
-          <GisBoundaryMap
-            pinPosition={hasPin ? [latitude as number, longitude as number] : null}
-            pinType={category}
-            flyToCenter={mapCenter}
-            onMapClick={handleMapClick}
-            height={280}
-            hideHeader={true}
-            showCoordinateBadge={true}
-            hintText={
-              hasPin ? (
-                <span>
-                  <strong className="text-slate-700">Đã ghim vị trí.</strong>{" "}
-                  Nhấp vào bản đồ để đổi vị trí hoặc tìm kiếm địa chỉ ở trên.
-                </span>
-              ) : (
-                <span>Nhấp vào bản đồ để chọn vị trí hoặc tìm kiếm địa chỉ ở trên.</span>
-              )
-            }
-          />
 
           {/* ===== Category-specific fields ===== */}
           {category === "SAFE_ZONE" && (
@@ -590,12 +500,36 @@ export default function CreateStrategicPointModal({
               onClick={handleSubmit}
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Đang tạo..." : "Tạo điểm chiến lược"}
+              {isSubmitting ? "Đang tạo..." : submitLabel}
             </Button>
           </div>
         </div>
       )}
-    </Modal>
+      </Modal>
+
+      <MapPickerModal
+        open={mapPickerOpen}
+        onClose={() => setMapPickerOpen(false)}
+        mode="point"
+        title="Chọn vị trí điểm chiến lược"
+        pinType={category}
+        initialPoint={
+          hasPin
+            ? {
+                latitude: latitude as number,
+                longitude: longitude as number,
+                address,
+              }
+            : null
+        }
+        onConfirmPoint={(result) => {
+          setLatitude(result.latitude);
+          setLongitude(result.longitude);
+          setAddress(result.address);
+          setFormError("");
+        }}
+      />
+    </>
   );
 }
 

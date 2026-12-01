@@ -1,8 +1,9 @@
+import { lazy, Suspense } from 'react';
 import type { MapPointDetailRes, MapPointRes } from '@/types/mapPoint';
 import type { TeamLocation } from '@/types/teamLocation';
 import type { DispatchOverlay } from './MapDispatchPanel';
 
-import LeafletRescueMap from './leaflet/LeafletRescueMap';
+const LazyLeafletRescueMap = lazy(() => import('./leaflet/LeafletRescueMap'));
 
 export type RescueMapProps = {
   center: [number, number];
@@ -19,5 +20,15 @@ export type RescueMapProps = {
 };
 
 export default function RescueMap(props: RescueMapProps) {
-  return <LeafletRescueMap {...props} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-full min-h-[280px] w-full items-center justify-center bg-slate-100 text-sm text-slate-500">
+          Đang tải bản đồ...
+        </div>
+      }
+    >
+      <LazyLeafletRescueMap {...props} />
+    </Suspense>
+  );
 }

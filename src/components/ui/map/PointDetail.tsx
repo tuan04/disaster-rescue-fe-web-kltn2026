@@ -8,6 +8,7 @@ import {
 import type { EmergencyLevel, MapPointDetailRes } from "@/types/mapPoint";
 import { formatDateTime } from "@/utils/date";
 import type { ReactNode } from "react";
+import AppImage from "@/components/ui/common/AppImage";
 import Tag, { type TagTone } from "@/components/ui/common/Tag";
 
 interface PointDetailProps {
@@ -98,11 +99,13 @@ export default function PointDetail({
                 <p className="text-xs font-semibold text-slate-500">Hình ảnh</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {point.detail.imageUrls.map((imageUrl) => (
-                    <img
+                    <AppImage
                       key={imageUrl}
                       src={imageUrl}
                       alt="Minh họa điểm nguy hiểm"
-                      className="aspect-square w-full rounded border border-slate-200 object-cover"
+                      variant="photo"
+                      size="custom"
+                      className="aspect-square w-full rounded"
                     />
                   ))}
                 </div>

@@ -195,10 +195,10 @@ export default function SocialApprovalPolicyModal({
                     setMinConfidencePercent(Math.min(100, Math.max(0, val)));
                   }
                 }}
-                className="h-9 w-20 rounded-md border border-slate-300 text-center font-mono text-sm font-bold text-slate-800 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
+                className="h-9 w-20 rounded-md border border-slate-300 text-center text-sm font-bold text-slate-800 focus:border-cyan-600 focus:outline-none focus:ring-1 focus:ring-cyan-600"
               />
               <span className="font-semibold text-slate-600 text-sm">%</span>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs text-slate-400">
                 ({(minConfidencePercent / 100).toFixed(2)})
               </span>
             </div>
@@ -215,7 +215,7 @@ export default function SocialApprovalPolicyModal({
               onChange={(e) => setMinConfidencePercent(Number(e.target.value))}
               className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-cyan-700"
             />
-            <div className="mt-1.5 flex justify-between text-[11px] font-mono text-slate-400">
+            <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
               <span>50% (Thấp)</span>
               <span>75%</span>
               <span className="font-semibold text-slate-600">90% (Chuẩn)</span>

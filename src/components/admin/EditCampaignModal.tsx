@@ -50,7 +50,12 @@ export default function EditCampaignModal({ campaign, onClose }: {
   const inputClass = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal";
   return <Modal open title="Chỉnh sửa chiến dịch" onClose={() => { if (!mutation.isPending) onClose(); }}>
     <form onSubmit={submit} className="space-y-4">
-      <p className="rounded-lg bg-slate-50 p-3 text-sm">Mã chiến dịch: <span className="font-mono font-semibold select-all">{campaign.code || "Chưa có mã"}</span></p>
+      <FormField
+        label="Mã chiến dịch"
+        labelClassName="text-sm font-semibold"
+        value={campaign.code || "Chưa có mã"}
+        disabled
+      />
       <fieldset disabled={mutation.isPending} className="space-y-4">
         <label className="block text-sm font-semibold">Tên chiến dịch
           <FormField required maxLength={255} value={name} onChange={event => setName(event.target.value)} className={inputClass} />

@@ -14,7 +14,6 @@ import toast from "react-hot-toast";
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import FormField from "@/components/ui/common/FormField";
-import Tag from "@/components/ui/common/Tag";
 import { getPlatformMeta } from "@/components/admin/SocialFeedDetailModal";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { updateSocialFeed } from "@/services/socialFeed";
@@ -117,7 +116,6 @@ function EditSocialFeedContent({
   });
 
   const platformMeta = getPlatformMeta(feed.sourcePlatform);
-  const PlatformIcon = platformMeta.icon;
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -207,27 +205,41 @@ function EditSocialFeedContent({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-sm text-slate-700">
-      {/* Feed Summary Badge */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-        <div className="flex items-center gap-2">
-          <Tag tone={platformMeta.tone} icon={<PlatformIcon size={12} />}>
-            {platformMeta.label}
-          </Tag>
-          <span className="font-mono text-xs text-slate-500">
-            ID: {feed.id.slice(0, 16)}...
-          </span>
-        </div>
+      {/* Read-only metadata fields (disabled FormFields, flat) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <FormField
+          label="Nền tảng"
+          labelClassName="text-xs font-semibold text-slate-700"
+          fieldSize="sm"
+          type="text"
+          value={platformMeta.label}
+          disabled
+        />
 
-        <span className="text-xs text-slate-400">
-          Thu nhận: {formatDateTime(feed.receivedAt)}
-        </span>
+        <FormField
+          label="Mã bản ghi"
+          labelClassName="text-xs font-semibold text-slate-700"
+          fieldSize="sm"
+          type="text"
+          value={feed.id}
+          disabled
+        />
+
+        <FormField
+          label="Thời gian thu nhận"
+          labelClassName="text-xs font-semibold text-slate-700"
+          fieldSize="sm"
+          type="text"
+          value={formatDateTime(feed.receivedAt)}
+          disabled
+        />
       </div>
 
-      {/* Collapsible Original Post Reference */}
-      <div className="rounded-md border border-slate-200 bg-slate-50/50 p-2.5">
+      {/* Collapsible Original Post Reference (flat) */}
+      <div className="border-t border-slate-100 pt-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-600">
-            Đối chiếu: Bài viết gốc từ mạng xã hội
+            Đối chiếu bài viết gốc từ mạng xã hội
           </span>
           <Button variant="unstyled"
             type="button"
@@ -238,8 +250,14 @@ function EditSocialFeedContent({
           </Button>
         </div>
         {showRawContent && (
-          <div className="mt-2 max-h-36 overflow-y-auto rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-800">
-            <p className="whitespace-pre-line leading-relaxed">{feed.rawContent}</p>
+          <div className="mt-2">
+            <FormField
+              as="textarea"
+              rows={3}
+              value={feed.rawContent}
+              disabled
+              className="text-xs leading-relaxed"
+            />
           </div>
         )}
       </div>
@@ -406,7 +424,7 @@ function EditSocialFeedContent({
               value={latitude}
               onChange={(e) => setLatitude(e.target.value)}
               placeholder="VD: 20.842742"
-              className={`h-9 w-full rounded-md border bg-white px-3 font-mono text-sm outline-none transition-colors focus:ring-1 ${
+              className={`h-9 w-full rounded-md border bg-white px-3 text-sm outline-none transition-colors focus:ring-1 ${
                 validationErrors.latitude || validationErrors.coordinates
                   ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
                   : "border-slate-300 focus:border-cyan-600 focus:ring-cyan-600"
@@ -429,7 +447,7 @@ function EditSocialFeedContent({
               value={longitude}
               onChange={(e) => setLongitude(e.target.value)}
               placeholder="VD: 105.783452"
-              className={`h-9 w-full rounded-md border bg-white px-3 font-mono text-sm outline-none transition-colors focus:ring-1 ${
+              className={`h-9 w-full rounded-md border bg-white px-3 text-sm outline-none transition-colors focus:ring-1 ${
                 validationErrors.longitude || validationErrors.coordinates
                   ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
                   : "border-slate-300 focus:border-cyan-600 focus:ring-cyan-600"

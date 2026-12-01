@@ -7,14 +7,14 @@ import {
   FaEdit,
   FaExclamationTriangle,
   FaHandHoldingHeart,
-  FaPhoneAlt,
   FaTimesCircle,
   FaTruck,
-  FaUser,
 } from "react-icons/fa";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
+import DetailList, { DetailItem } from "@/components/ui/common/DetailList";
 import AllocateInventoryModal from "@/components/admin/AllocateInventoryModal";
 import RejectTeamModal from "@/components/admin/RejectTeamModal";
 import { formatDateTime } from "@/helpers/dateHelper";
@@ -161,99 +161,93 @@ export default function RescueTeamDetailModal({
             </div>
 
             {/* Information Grid */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg bg-slate-50 p-4 border border-slate-200/60 text-sm">
-              <div>
-                <span className="text-xs text-slate-400 block">Mã đội cứu hộ</span>
-                <span className="font-mono text-xs text-slate-700 select-all">
-                  {team.code || "Chưa có mã"}
-                </span>
-              </div>
+            <DetailList columns={2} divided>
+              <DetailItem label="Mã đội cứu hộ" emptyText="Chưa có mã">
+                {team.code ? (
+                  <span className="select-all">{team.code}</span>
+                ) : null}
+              </DetailItem>
 
-              <div>
-                <span className="text-xs text-slate-400 block">Tên đội cứu hộ</span>
-                <span className="font-semibold text-text">{team.teamName}</span>
-              </div>
+              <DetailItem label="Tên đội cứu hộ" value={team.teamName} />
 
-              <div>
-                <span className="text-xs text-slate-400 block">Đội trưởng phụ trách</span>
-                <div className="flex items-center gap-2 pt-0.5">
-                  <FaUser className="text-slate-400 text-xs" />
-                  <span className="font-medium text-text">
-                    {team.leaderName || "Chưa có thông tin"}
-                  </span>
-                </div>
-                {team.leaderId && (
-                  <span className="block font-mono text-[11px] text-slate-400 select-all mt-0.5">
-                    UID: {team.leaderId}
-                  </span>
-                )}
-              </div>
+              <DetailItem
+                label="Đội trưởng phụ trách"
+                emptyText="Chưa có thông tin"
+              >
+                {team.leaderName || team.leaderId ? (
+                  <div>
+                    <div>{team.leaderName || "Chưa có thông tin"}</div>
+                    {team.leaderId && (
+                      <div className="mt-0.5 text-xs text-slate-400 select-all">
+                        UID: {team.leaderId}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </DetailItem>
 
-              <div>
-                <span className="text-xs text-slate-400 block">Số điện thoại liên lạc</span>
-                <div className="flex items-center gap-2 pt-0.5">
-                  <FaPhoneAlt className="text-secondary text-xs" />
+              <DetailItem
+                label="Số điện thoại liên lạc"
+                emptyText="Chưa cập nhật"
+              >
+                {team.leaderPhone ? (
                   <a
                     href={`tel:${team.leaderPhone}`}
-                    className="font-medium text-secondary hover:underline"
+                    className="text-cyan-700 hover:underline"
                   >
-                    {team.leaderPhone || "Chưa cập nhật"}
+                    {team.leaderPhone}
                   </a>
-                </div>
-              </div>
+                ) : null}
+              </DetailItem>
 
-              <div>
-                <span className="text-xs text-slate-400 block">Thời gian gửi yêu cầu</span>
-                <span className="text-xs text-slate-600">
-                  {team.requestedAt ? formatDateTime(team.requestedAt) : "-"}
-                </span>
-              </div>
+              <DetailItem
+                label="Thời gian gửi yêu cầu"
+                value={
+                  team.requestedAt ? formatDateTime(team.requestedAt) : undefined
+                }
+              />
 
-              <div>
-                <span className="text-xs text-slate-400 block">Thời gian tạo</span>
-                <span className="text-xs text-slate-600">
-                  {team.createdAt ? formatDateTime(team.createdAt) : "-"}
-                </span>
-              </div>
+              <DetailItem
+                label="Thời gian tạo"
+                value={
+                  team.createdAt ? formatDateTime(team.createdAt) : undefined
+                }
+              />
 
               {team.reviewedAt && (
-                <div>
-                  <span className="text-xs text-slate-400 block">Thời gian phê duyệt</span>
-                  <span className="text-xs text-slate-600">
-                    {formatDateTime(team.reviewedAt)}
-                  </span>
-                </div>
+                <DetailItem
+                  label="Thời gian phê duyệt"
+                  value={formatDateTime(team.reviewedAt)}
+                />
               )}
 
               {team.rejectionReason && (
-                <div className="sm:col-span-2 rounded-md bg-red-50 p-3 border border-red-200">
-                  <span className="text-xs font-semibold text-danger block flex items-center gap-1.5 mb-1">
-                    <FaExclamationTriangle />
-                    <span>Lý do từ chối yêu cầu</span>
-                  </span>
-                  <p className="text-xs text-danger/90">{team.rejectionReason}</p>
-                </div>
+                <DetailItem label="Lý do từ chối yêu cầu" span={2}>
+                  <span className="text-danger">{team.rejectionReason}</span>
+                </DetailItem>
               )}
-            </div>
 
-            {/* Vehicles section */}
-            <div>
-              <span className="text-xs font-semibold text-slate-700 block mb-2 flex items-center gap-1.5">
-                <FaTruck className="text-slate-500" />
-                <span>Phương tiện cứu nạn được trang bị ({team.vehicles?.length || 0})</span>
-              </span>
-              {team.vehicles && team.vehicles.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {team.vehicles.map((v) => (
-                    <Tag key={v} tone="default" size="md" icon={<FaTruck size={11} />}>
-                      {getVehicleLabel(v)}
-                    </Tag>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-400 italic">Chưa đăng ký phương tiện cứu hộ nào.</p>
-              )}
-            </div>
+              <DetailItem
+                label={`Phương tiện cứu nạn được trang bị (${team.vehicles?.length || 0})`}
+                span={2}
+                emptyText="Chưa đăng ký phương tiện cứu hộ nào."
+              >
+                {team.vehicles && team.vehicles.length > 0 ? (
+                  <div className="mt-0.5 flex flex-wrap gap-2">
+                    {team.vehicles.map((v) => (
+                      <Tag
+                        key={v}
+                        tone="default"
+                        size="md"
+                        icon={<FaTruck size={11} />}
+                      >
+                        {getVehicleLabel(v)}
+                      </Tag>
+                    ))}
+                  </div>
+                ) : null}
+              </DetailItem>
+            </DetailList>
 
             {/* Team Mobile Inventory section */}
             <div className="rounded-lg border border-slate-200 bg-white p-4">
@@ -295,24 +289,21 @@ export default function RescueTeamDetailModal({
                       key={inv.id}
                       className="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5"
                     >
-                      {inv.itemImageUrl ? (
-                        <img
-                          src={inv.itemImageUrl}
-                          alt={inv.itemName}
-                          className="h-10 w-10 rounded-md border border-slate-200 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-cyan-600">
-                          <FaBoxes size={18} />
-                        </div>
-                      )}
+                      <AppImage
+                        src={inv.itemImageUrl}
+                        alt={inv.itemName}
+                        variant="thumbnail"
+                        size="md"
+                        fallback={<FaBoxes size={18} />}
+                        fallbackClassName="bg-white text-cyan-600"
+                      />
                       <div className="min-w-0 flex-1 text-xs">
                         <p className="truncate font-semibold text-slate-800">
                           {inv.itemName}
                         </p>
                         <p className="mt-0.5 text-slate-500">
                           Số lượng:{" "}
-                          <span className="font-mono font-bold text-cyan-700">
+                          <span className="font-bold text-cyan-700">
                             {inv.currentQuantity}
                           </span>{" "}
                           <span>{itemUnitLabels[inv.itemUnit] || inv.itemUnit}</span>

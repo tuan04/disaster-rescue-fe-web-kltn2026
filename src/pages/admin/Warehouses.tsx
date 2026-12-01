@@ -104,7 +104,7 @@ export default function Warehouses() {
           <div>
             <span className="font-semibold text-slate-900">{record.name}</span>
             {record.raw.pointType === "WARE_HOUSE" && (
-              <div className="mt-1 font-mono text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
+              <div className="mt-1 text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
             )}
           </div>
         </div>
@@ -119,7 +119,7 @@ export default function Warehouses() {
             <FaMapMarkerAlt className="mt-1 shrink-0 text-slate-400" size={12} />
             <span>{record.address}</span>
           </div>
-          <div className="mt-0.5 pl-4 font-mono text-xs text-slate-400">
+          <div className="mt-0.5 pl-4 text-xs text-slate-400">
             {record.raw.latitude.toFixed(5)}, {record.raw.longitude.toFixed(5)}
           </div>
         </div>
@@ -135,7 +135,7 @@ export default function Warehouses() {
         return (
           <a
             href={`tel:${record.phone}`}
-            className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-cyan-700 hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-700 hover:underline"
           >
             <FaPhoneAlt size={11} className="text-cyan-600" />
             <span>{record.phone}</span>
@@ -314,6 +314,7 @@ export default function Warehouses() {
       {/* Modal: Tạo kho mới */}
       <CreateStrategicPointModal
         open={createModalOpen}
+        fixedCategory="WARE_HOUSE"
         onClose={() => setCreateModalOpen(false)}
       />
 

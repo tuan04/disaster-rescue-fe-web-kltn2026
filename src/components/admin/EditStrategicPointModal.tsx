@@ -3,15 +3,13 @@ import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   FaCheckCircle,
-  FaExclamationTriangle,
-  FaMapMarkerAlt,
-  FaShieldAlt,
   FaTimesCircle,
   FaTrash,
   FaUpload,
-  FaWarehouse,
 } from "react-icons/fa";
+import { formatDateTime } from "@/helpers/dateHelper";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import {
@@ -219,77 +217,79 @@ export default function EditStrategicPointModal({
   };
 
   // Modal Title & Icon
-  const getModalTitle = () => {
+  const getModalTitle = (): string => {
     switch (point.pointType) {
       case "WARE_HOUSE":
-        return (
-          <div className="flex items-center gap-2 text-slate-800">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700">
-              <FaWarehouse size={15} />
-            </span>
-            <span>Chỉnh sửa Kho cứu trợ</span>
-          </div>
-        );
+        return "Chỉnh sửa Kho cứu trợ";
       case "SAFE_ZONE":
-        return (
-          <div className="flex items-center gap-2 text-slate-800">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-              <FaShieldAlt size={15} />
-            </span>
-            <span>Chỉnh sửa Điểm an toàn</span>
-          </div>
-        );
+        return "Chỉnh sửa Điểm an toàn";
       case "HAZARD":
-        return (
-          <div className="flex items-center gap-2 text-slate-800">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700">
-              <FaExclamationTriangle size={15} />
-            </span>
-            <span>Chỉnh sửa Điểm hiểm họa</span>
-          </div>
-        );
+        return "Chỉnh sửa Điểm hiểm họa";
       default:
-        return <span>Chỉnh sửa Điểm chiến lược</span>;
+        return "Chỉnh sửa Điểm chiến lược";
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} size="lg">
-      <div className="space-y-4">
-        {/* Title Header */}
-        <div className="border-b border-slate-100 pb-3">
-          <h3 className="text-base font-bold text-slate-900">{getModalTitle()}</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Cập nhật các thông số quản trị và tình trạng thực tế của điểm chiến lược.
-          </p>
-        </div>
-
-        {/* Read-only Location Info Bar */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-600">
-          <div className="flex items-start gap-2">
-            <FaMapMarkerAlt className="mt-0.5 shrink-0 text-cyan-600" size={13} />
-            <div className="flex-1">
-              <div className="font-medium text-slate-800">{point.address || "Chưa cập nhật địa chỉ"}</div>
-              <div className="mt-1 flex flex-wrap items-center gap-3 text-slate-500">
-                <span className="font-mono">
-                  Tọa độ: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
-                </span>
-                {point.createdAt && (
-                  <span>Tạo lúc: {new Date(point.createdAt).toLocaleString("vi-VN")}</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Edit Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {(point.pointType === "WARE_HOUSE" || point.pointType === "SAFE_ZONE" || point.pointType === "HAZARD") && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-              {point.pointType === "WARE_HOUSE" ? "Mã kho" : point.pointType === "SAFE_ZONE" ? "Mã điểm an toàn" : "Mã báo cáo nguy hiểm"}: <span className="font-mono font-semibold select-all">{point.detail.code || "Chưa có mã"}</span>
-            </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={getModalTitle()}
+      subtitle="Cập nhật các thông số quản trị và tình trạng thực tế của điểm chiến lược."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Read-only metadata fields (disabled FormFields, flat) */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {(point.pointType === "WARE_HOUSE" ||
+            point.pointType === "SAFE_ZONE" ||
+            point.pointType === "HAZARD") && (
+            <FormField
+              label={
+                point.pointType === "WARE_HOUSE"
+                  ? "Mã kho"
+                  : point.pointType === "SAFE_ZONE"
+                    ? "Mã điểm an toàn"
+                    : "Mã báo cáo nguy hiểm"
+              }
+              labelClassName="text-xs font-semibold text-slate-700"
+              fieldSize="sm"
+              type="text"
+              value={point.detail.code || "Chưa có mã"}
+              disabled
+            />
           )}
-          {/* ================= WAREHOUSE FORM ================= */}
+
+          <FormField
+            label="Thời gian tạo"
+            labelClassName="text-xs font-semibold text-slate-700"
+            fieldSize="sm"
+            type="text"
+            value={point.createdAt ? formatDateTime(point.createdAt) : "—"}
+            disabled
+          />
+
+          <FormField
+            containerClassName="sm:col-span-2"
+            label="Địa chỉ"
+            labelClassName="text-xs font-semibold text-slate-700"
+            fieldSize="sm"
+            type="text"
+            value={point.address || "Chưa cập nhật địa chỉ"}
+            disabled
+          />
+
+          <FormField
+            containerClassName="sm:col-span-2"
+            label="Tọa độ"
+            labelClassName="text-xs font-semibold text-slate-700"
+            fieldSize="sm"
+            type="text"
+            value={`${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`}
+            disabled
+          />
+        </div>
+        {/* ================= WAREHOUSE FORM ================= */}
           {point.pointType === "WARE_HOUSE" && (
             <>
               <div>
@@ -499,7 +499,13 @@ export default function EditStrategicPointModal({
                   <div className="grid grid-cols-3 gap-2">
                     {existingImages.map((url, idx) => (
                       <div key={idx} className="group relative aspect-video overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                        <img src={url} alt="Hiện trường" className="h-full w-full object-cover" />
+                        <AppImage
+                          src={url}
+                          alt="Hiện trường"
+                          variant="square"
+                          size="custom"
+                          className="h-full w-full"
+                        />
                         <Button variant="unstyled"
                           type="button"
                           onClick={() => handleRemoveExistingImage(idx)}
@@ -581,8 +587,7 @@ export default function EditStrategicPointModal({
               {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </div>
-        </form>
-      </div>
+      </form>
     </Modal>
   );
 }

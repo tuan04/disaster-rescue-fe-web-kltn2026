@@ -1,18 +1,11 @@
 import { useState } from "react";
-import {
-  FaCheckCircle,
-  FaCopy,
-  FaEdit,
-  FaIdCard,
-  FaPhoneAlt,
-  FaShieldAlt,
-  FaUsers,
-  FaCalendarAlt,
-} from "react-icons/fa";
+import { FaCheckCircle, FaCopy, FaEdit } from "react-icons/fa";
 import toast from "react-hot-toast";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
+import DetailList, { DetailItem } from "@/components/ui/common/DetailList";
 import { formatDateTime } from "@/helpers/dateHelper";
 import { upgradeToRescuerAccept } from "@/services/user";
 import type { RoleInTeam, UserListResponse, VerifiedStatus } from "@/types/user";
@@ -108,150 +101,98 @@ export default function UserDetailModal({
       onClose={onClose}
     >
       <div className="flex flex-col gap-5">
-        {/* Header Avatar & Summary */}
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-cyan-700 text-xl font-bold text-white shadow-sm">
-            {user.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.fullName}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span>
-                {user.fullName
-                  ? user.fullName
-                      .split(" ")
-                      .slice(-2)
-                      .map((w) => w[0])
-                      .join("")
-                      .toUpperCase()
-                  : "U"}
-              </span>
-            )}
-          </div>
+        {/* Header Avatar & Quick Badges */}
+        <div className="flex items-center gap-3">
+          <AppImage
+            src={user.avatarUrl}
+            alt={user.fullName}
+            name={user.fullName}
+            variant="avatar"
+            size="lg"
+          />
 
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-base font-bold text-slate-900">
-                {user.fullName || "Chưa đặt tên"}
-              </h3>
-              <Tag tone={roleMeta.tone}>{roleMeta.label}</Tag>
-              <Tag tone={verifiedMeta.tone}>{verifiedMeta.label}</Tag>
-            </div>
-
-            <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-              <span className="font-mono">Mã người dùng: {user.code || "Chưa có mã"}</span>
-              <Button variant="unstyled"
-                type="button"
-                onClick={handleCopyId}
-                className="text-slate-400 hover:text-slate-600"
-                title="Sao chép mã người dùng"
-                disabled={!user.code}
-              >
-                <FaCopy size={12} />
-              </Button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag tone={roleMeta.tone}>{roleMeta.label}</Tag>
+            <Tag tone={verifiedMeta.tone}>{verifiedMeta.label}</Tag>
           </div>
         </div>
 
         {/* Detailed Information Grid */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {/* Số điện thoại */}
-          <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Số điện thoại
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <FaPhoneAlt size={13} className="text-cyan-600" />
+        <DetailList columns={2} divided>
+          <DetailItem label="Mã người dùng" emptyText="Chưa có mã">
+            {user.code ? (
+              <div className="flex items-center gap-1.5">
+                <span className="select-all">{user.code}</span>
+                <Button
+                  variant="unstyled"
+                  type="button"
+                  onClick={handleCopyId}
+                  className="text-slate-400 hover:text-slate-600"
+                  title="Sao chép mã người dùng"
+                >
+                  <FaCopy size={11} />
+                </Button>
+              </div>
+            ) : null}
+          </DetailItem>
+
+          <DetailItem
+            label="Họ và tên"
+            value={user.fullName}
+            emptyText="Chưa đặt tên"
+          />
+
+          <DetailItem label="Số điện thoại">
+            {user.phone ? (
               <a
                 href={`tel:${user.phone}`}
-                className="font-mono text-sm font-semibold text-slate-800 hover:text-cyan-700 hover:underline"
+                className="text-cyan-700 hover:underline"
               >
-                {user.phone || "-"}
+                {user.phone}
               </a>
-            </div>
-          </div>
+            ) : null}
+          </DetailItem>
 
-          {/* Số CCCD */}
-          <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Số CCCD / Định danh
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <FaIdCard size={15} className="text-amber-600" />
-              <span className="font-mono text-sm font-medium text-slate-800">
-                {user.cccdNumber || "Chưa cập nhật"}
+          <DetailItem
+            label="Số CCCD / Định danh"
+            value={user.cccdNumber}
+            emptyText="Chưa cập nhật"
+          />
+
+          <DetailItem
+            label="Phân quyền hệ thống"
+            value={user.role === "EMPLOYEE" ? "Nhân viên" : "Người dân"}
+          />
+
+          <DetailItem
+            label="Đội cứu hộ tham gia"
+            emptyText="Chưa thuộc đội nào"
+          >
+            {user.teamName ? (
+              <span>
+                {user.teamName}
+                {user.currentRoleInTeam ? (
+                  <span className="text-slate-500"> ({roleMeta.label})</span>
+                ) : null}
               </span>
-            </div>
-          </div>
+            ) : null}
+          </DetailItem>
 
-          {/* Vai trò hệ thống */}
-          <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Phân quyền hệ thống
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <FaShieldAlt size={14} className="text-blue-600" />
-              <span className="text-sm font-medium text-slate-800">
-                {user.role === "EMPLOYEE" ? "Nhân viên" : "Người dân"}
-              </span>
-            </div>
-          </div>
+          <DetailItem label="Trạng thái tài khoản">
+            {user.isDeleted ? (
+              <Tag tone="danger">Đã vô hiệu hóa / Xóa</Tag>
+            ) : user.isValidated ? (
+              <Tag tone="success">Đã xác thực OTP / Hoạt động</Tag>
+            ) : (
+              <Tag tone="warning">Chưa kích hoạt OTP</Tag>
+            )}
+          </DetailItem>
 
-          {/* Đội cứu hộ */}
-          <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Đội cứu hộ tham gia
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <FaUsers size={14} className="text-emerald-600" />
-              <span className="text-sm font-medium text-slate-800">
-                {user.teamName ? (
-                  <span>
-                    {user.teamName}{" "}
-                    {user.currentRoleInTeam && (
-                      <span className="text-xs font-normal text-slate-500">
-                        ({roleMeta.label})
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-slate-400">Chưa thuộc đội nào</span>
-                )}
-              </span>
-            </div>
-          </div>
-
-          {/* Trạng thái tài khoản */}
-          <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Trạng thái tài khoản
-            </span>
-            <div className="mt-1.5 flex items-center gap-2">
-              {user.isDeleted ? (
-                <Tag tone="danger">Đã vô hiệu hóa / Xóa</Tag>
-              ) : user.isValidated ? (
-                <Tag tone="success">Đã xác thực OTP / Hoạt động</Tag>
-              ) : (
-                <Tag tone="warning">Chưa kích hoạt OTP</Tag>
-              )}
-            </div>
-          </div>
-
-          {/* Ngày đăng ký */}
-          <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Ngày đăng ký tài khoản
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <FaCalendarAlt size={13} className="text-slate-400" />
-              <span className="text-sm font-medium text-slate-800">
-                {formatDateTime(user.createdAt)}
-              </span>
-            </div>
-          </div>
-        </div>
+          <DetailItem
+            label="Ngày đăng ký tài khoản"
+            value={formatDateTime(user.createdAt)}
+          />
+        </DetailList>
 
         {/* Modal Actions */}
         <div className="flex items-center justify-between border-t border-slate-100 pt-4">

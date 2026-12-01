@@ -26,13 +26,60 @@ export default function GoongMapLayer({
   useEffect(() => {
     if (!map) return;
 
-    // Dọn dẹp layer cũ nếu có
-    if (layerRef.current) {
+    const cleanupLayer = (layer: any) => {
+      if (!layer) return;
+
+      const glMap =
+        typeof layer.getMaplibreMap === "function"
+          ? layer.getMaplibreMap()
+          : layer._glMap;
+
+      let canvas: HTMLCanvasElement | null = null;
       try {
-        map.removeLayer(layerRef.current);
+        canvas =
+          typeof layer.getCanvas === "function"
+            ? layer.getCanvas()
+            : glMap?.getCanvas?.() ?? null;
+      } catch {
+        canvas = null;
+      }
+
+      try {
+        if (map.hasLayer(layer)) {
+          map.removeLayer(layer);
+        }
+      } catch {
+        // @maplibre/maplibre-gl-leaflet onRemove có thể throw nếu pane/container đã tách khỏi DOM
+      }
+
+      // Đảm bảo MapLibre instance luôn được hủy kể cả khi onRemove bị ngắt giữa chừng
+      try {
+        if (layer._glMap && typeof layer._glMap.remove === "function") {
+          layer._glMap.remove();
+          layer._glMap = null;
+        } else if (glMap && !glMap._removed && typeof glMap.remove === "function") {
+          glMap.remove();
+        }
+      } catch {
+        // bỏ qua nếu instance đã được hủy
+      }
+
+      // Chủ động giải phóng WebGL context để tránh lỗi quá giới hạn WebGL contexts khi mở/đóng modal nhiều lần
+      try {
+        if (canvas) {
+          const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+          if (gl && !gl.isContextLost()) {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+          }
+        }
       } catch {
         // bỏ qua
       }
+    };
+
+    // Dọn dẹp layer cũ nếu có
+    if (layerRef.current) {
+      cleanupLayer(layerRef.current);
       layerRef.current = null;
     }
 
@@ -49,9 +96,7 @@ export default function GoongMapLayer({
       layerRef.current = fallback;
       return () => {
         if (layerRef.current) {
-          try {
-            map.removeLayer(layerRef.current);
-          } catch {}
+          cleanupLayer(layerRef.current);
           layerRef.current = null;
         }
       };
@@ -86,9 +131,7 @@ export default function GoongMapLayer({
 
     return () => {
       if (layerRef.current) {
-        try {
-          map.removeLayer(layerRef.current);
-        } catch {}
+        cleanupLayer(layerRef.current);
         layerRef.current = null;
       }
     };

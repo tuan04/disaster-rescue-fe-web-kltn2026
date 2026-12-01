@@ -4,6 +4,7 @@ import { FaClock, FaFilter, FaShieldAlt, FaSignInAlt } from "react-icons/fa";
 import { FaLocationCrosshairs } from "react-icons/fa6";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import RescueMap from "@/components/map/RescueMap";
+import PlaceSearchBox from "@/components/map/PlaceSearchBox";
 import MapDispatchPanel, { type DispatchOverlay } from "@/components/map/MapDispatchPanel";
 import Button from "@/components/ui/common/Button";
 import CheckboxOption from "@/components/ui/common/CheckboxOption";
@@ -165,6 +166,9 @@ export default function MapPage() {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(
     null,
   );
+  const [searchedPosition, setSearchedPosition] = useState<[number, number] | null>(
+    null,
+  );
   const navigate = useNavigate();
 
   const { data } = useQuery<MapPointRes[]>({
@@ -199,13 +203,15 @@ export default function MapPage() {
     retry: 1,
   });
 
-  const focusPosition = useMemo<[number, number] | null>(() => {
+  const pointFocusPosition = useMemo<[number, number] | null>(() => {
     const point = detailQuery.data;
     if (!searchParams.get("pointId") || !point || point.id !== searchParams.get("pointId")
       || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)
       || Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return null;
     return [point.latitude, point.longitude];
   }, [detailQuery.data, searchParams]);
+
+  const focusPosition = searchedPosition ?? pointFocusPosition;
 
   const activeFilterCount =
     getSelectedFilterCount(mapPointFilter) +
@@ -265,23 +271,34 @@ export default function MapPage() {
 
   return (
     <div className="relative h-full w-full bg-slate-100">
-      {!isAuthenticated ? (
-        <Button
-          className="absolute left-2 top-2 z-1000 gap-2 bg-secondary/90! text-white! shadow-lg backdrop-blur-sm hover:bg-secondary!"
-          onClick={() => navigate("/login")}
-        >
-          <FaSignInAlt />
-          <span>Đăng nhập</span>
-        </Button>
-      ) : canDispatch ? (
-        <Button
-          className="absolute left-2 top-2 z-1000 gap-2 bg-primary! text-white! shadow-lg backdrop-blur-sm hover:bg-primary/90!"
-          onClick={() => navigate("/admin")}
-        >
-          <FaShieldAlt />
-          <span>Trang quản trị</span>
-        </Button>
-      ) : null}
+      <div className="pointer-events-none absolute left-2 right-14 top-2 z-1000 flex flex-wrap items-center gap-2">
+        {!isAuthenticated ? (
+          <Button
+            className="pointer-events-auto gap-2 bg-secondary/90! text-white! shadow-lg backdrop-blur-sm hover:bg-secondary!"
+            onClick={() => navigate("/login")}
+          >
+            <FaSignInAlt />
+            <span>Đăng nhập</span>
+          </Button>
+        ) : canDispatch ? (
+          <Button
+            className="pointer-events-auto gap-2 bg-primary! text-white! shadow-lg backdrop-blur-sm hover:bg-primary/90!"
+            onClick={() => navigate("/admin")}
+          >
+            <FaShieldAlt />
+            <span>Trang quản trị</span>
+          </Button>
+        ) : null}
+
+        <div className="pointer-events-auto w-full max-w-sm shadow-lg">
+          <PlaceSearchBox
+            onSelect={(place) =>
+              setSearchedPosition([place.latitude, place.longitude])
+            }
+            placeholder="Tìm địa điểm để focus trên bản đồ..."
+          />
+        </div>
+      </div>
 
       <div className="absolute right-2 top-2 z-1000 flex flex-col gap-3">
         <Popover

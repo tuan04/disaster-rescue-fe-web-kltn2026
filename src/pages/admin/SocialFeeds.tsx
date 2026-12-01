@@ -200,7 +200,7 @@ export default function SocialFeeds() {
             </div>
 
             <span
-              className="font-mono text-xs text-slate-400 truncate max-w-[170px]"
+              className="text-xs text-slate-400 truncate max-w-[170px]"
               title={record.id}
             >
               ID: {record.id.slice(0, 12)}...
@@ -240,7 +240,7 @@ export default function SocialFeeds() {
         return phone ? (
           <a
             href={`tel:${phone}`}
-            className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-cyan-700 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-700 hover:underline"
           >
             <FaPhoneAlt size={10} className="text-cyan-600 shrink-0" />
             <span>{phone}</span>
@@ -370,7 +370,6 @@ export default function SocialFeeds() {
         title="Thu thập & Phân tích Tin MXH"
         subtitle="Dữ liệu bài đăng mạng xã hội (Facebook, Zalo, TikTok) được AI trích xuất và hỗ trợ điều phối cứu hộ."
         actions={
-          <>
             <Button
               variant="outline"
               size="sm"
@@ -387,16 +386,6 @@ export default function SocialFeeds() {
             >
               Làm mới
             </Button>
-
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<FaSlidersH size={12} />}
-              onClick={() => setIsPolicyModalOpen(true)}
-            >
-              Cấu hình tự phê duyệt
-            </Button>
-          </>
         }
       />
 

@@ -18,6 +18,7 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/ui/admin/AdminUi";
+import AppImage from "@/components/ui/common/AppImage";
 import Section from "@/components/ui/common/Section";
 import FormField from "@/components/ui/common/FormField";
 import PageTitle from "@/components/ui/common/PageTitle";
@@ -114,42 +115,28 @@ export default function Users() {
     {
       key: "user",
       title: "Người dùng",
-      render: (record) => {
-        const initials = record.fullName
-          ? record.fullName
-              .split(" ")
-              .slice(-2)
-              .map((w) => w[0])
-              .join("")
-              .toUpperCase()
-          : "U";
-
-        return (
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-cyan-700 text-xs font-bold text-white shadow-sm">
-              {record.avatarUrl ? (
-                <img
-                  src={record.avatarUrl}
-                  alt={record.fullName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{initials}</span>
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-slate-900">
-                  {record.fullName || "Chưa cập nhật tên"}
-                </span>
-              </div>
-              <span className="font-mono text-xs text-slate-400">
-                {record.code || "Chưa có mã"}
+      render: (record) => (
+        <div className="flex items-center gap-3">
+          <AppImage
+            src={record.avatarUrl}
+            alt={record.fullName}
+            name={record.fullName}
+            variant="avatar"
+            size="custom"
+            className="h-9 w-9 text-xs shadow-sm"
+          />
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-slate-900">
+                {record.fullName || "Chưa cập nhật tên"}
               </span>
             </div>
+            <span className="text-xs text-slate-400">
+              {record.code || "Chưa có mã"}
+            </span>
           </div>
-        );
-      },
+        </div>
+      ),
     },
     {
       key: "phone",
@@ -157,7 +144,7 @@ export default function Users() {
       render: (record) => (
         <a
           href={`tel:${record.phone}`}
-          className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-cyan-700 hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-700 hover:underline"
         >
           <FaPhoneAlt size={11} className="text-cyan-600" />
           <span>{record.phone}</span>
@@ -170,7 +157,7 @@ export default function Users() {
       render: (record) => (
         <div className="flex items-center gap-1.5">
           <FaIdCard size={13} className="text-slate-400" />
-          <span className="font-mono text-sm text-slate-700">
+          <span className="text-sm text-slate-700">
             {record.cccdNumber || "-"}
           </span>
         </div>

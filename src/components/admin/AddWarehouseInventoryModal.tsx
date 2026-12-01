@@ -11,9 +11,11 @@ import {
   FaWarehouse,
 } from "react-icons/fa";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Button from "@/components/ui/common/Button";
 import FormField from "@/components/ui/common/FormField";
 import Modal from "@/components/ui/common/Modal";
+import QuantityInput from "@/components/ui/common/QuantityInput";
 import Tag from "@/components/ui/common/Tag";
 import { getItems } from "@/services/item";
 import { createWarehouseInventories } from "@/services/inventory";
@@ -201,17 +203,13 @@ export default function AddWarehouseInventoryModal({
                       <FaRegSquare className="text-slate-400 shrink-0" size={16} />
                     )}
 
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.name}
-                        className="h-8 w-8 rounded object-cover border border-slate-200"
-                      />
-                    ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded border border-slate-200 bg-slate-100 text-slate-400">
-                        <FaBoxes size={14} />
-                      </div>
-                    )}
+                    <AppImage
+                      src={item.imageUrl}
+                      alt={item.name}
+                      variant="thumbnail"
+                      size="sm"
+                      fallback={<FaBoxes size={14} />}
+                    />
 
                     <div>
                       <div className="text-xs font-bold text-slate-800">
@@ -266,32 +264,13 @@ export default function AddWarehouseInventoryModal({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden">
-                        <Button variant="unstyled"
-                          type="button"
-                          onClick={() => handleQuantityChange(item.id, quantity - 1)}
-                          disabled={quantity <= 1}
-                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold disabled:opacity-40"
-                        >
-                          -
-                        </Button>
-                        <FormField
-                          type="number"
-                          min={1}
-                          value={quantity}
-                          onChange={(e) =>
-                            handleQuantityChange(item.id, parseInt(e.target.value) || 1)
-                          }
-                          className="w-16 text-center text-xs font-bold text-slate-900 py-1 focus:outline-none"
-                        />
-                        <Button variant="unstyled"
-                          type="button"
-                          onClick={() => handleQuantityChange(item.id, quantity + 1)}
-                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
-                        >
-                          +
-                        </Button>
-                      </div>
+                      <QuantityInput
+                        size="sm"
+                        min={1}
+                        value={quantity}
+                        ariaLabel={`Số lượng nhập ${item.name}`}
+                        onChange={(nextVal) => handleQuantityChange(item.id, nextVal)}
+                      />
 
                       <Button variant="unstyled"
                         type="button"

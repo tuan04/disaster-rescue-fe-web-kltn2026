@@ -162,7 +162,7 @@ export default function RescueTeams() {
           <span className="font-semibold text-text block text-sm">
             {record.teamName}
           </span>
-          <span className="mt-1 block font-mono text-xs text-slate-500 select-all">
+          <span className="mt-1 block text-xs text-slate-500 select-all">
             {record.code || "Chưa có mã"}
           </span>
         </div>

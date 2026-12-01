@@ -343,9 +343,10 @@ export default function GisBoundaryMap({
   const isPolygonDrawMode = Boolean(onChange) && !readOnly;
   // Chế độ click chọn 1 điểm
   const isPointPickerMode = Boolean(onMapClick) && !readOnly;
+  const isFullHeight = containerHeight === "100%";
 
   return (
-    <div className={`space-y-2 ${className}`}>
+    <div className={`${isFullHeight ? "flex h-full flex-col" : "space-y-2"} ${className}`.trim()}>
       {!hideHeader && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -399,7 +400,13 @@ export default function GisBoundaryMap({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 shadow-sm">
+      <div
+        className={`overflow-hidden ${
+          isFullHeight
+            ? "flex-1 min-h-0"
+            : "rounded-lg border border-slate-200 shadow-sm"
+        }`}
+      >
         <div
           className="relative w-full overflow-hidden"
           style={{ height: containerHeight }}
@@ -517,7 +524,7 @@ export default function GisBoundaryMap({
                       </div>
                     )}
                     {marker.phone && marker.phone !== "-" && (
-                      <div className="text-xs text-slate-600 mb-2 font-mono">
+                      <div className="text-xs text-slate-600 mb-2">
                         📞 {marker.phone}
                       </div>
                     )}
@@ -574,7 +581,7 @@ export default function GisBoundaryMap({
 
           {/* Coordinate overlay badge khi có pin đơn lẻ */}
           {showCoordinateBadge && pinPosition && (
-            <div className="absolute bottom-2 left-2 z-[1000] rounded-md bg-slate-900/80 px-2.5 py-1.5 font-mono text-xs text-white backdrop-blur-sm shadow">
+            <div className="absolute bottom-2 left-2 z-[1000] rounded-md bg-slate-900/80 px-2.5 py-1.5 text-xs text-white backdrop-blur-sm shadow">
               {pinPosition[0].toFixed(5)}, {pinPosition[1].toFixed(5)}
             </div>
           )}

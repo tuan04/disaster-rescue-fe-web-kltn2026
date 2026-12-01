@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   FaEdit,
@@ -102,7 +101,6 @@ const mapDetailToRow = (point: MapPointDetailRes): StrategicPointRow => {
 };
 
 export default function StrategicPoints() {
-  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(5);
 
@@ -178,7 +176,7 @@ export default function StrategicPoints() {
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-900">{record.name}</span>
             {(record.raw.pointType === "WARE_HOUSE" || record.raw.pointType === "SAFE_ZONE" || record.raw.pointType === "HAZARD") && (
-              <div className="mt-1 font-mono text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
+              <div className="mt-1 text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
             )}
                 {record.subTypeLabel && (
                   <Tag tone="default">
@@ -203,7 +201,7 @@ export default function StrategicPoints() {
             <FaMapMarkerAlt className="mt-1 shrink-0 text-slate-400" size={12} />
             <span>{record.address}</span>
           </div>
-          <div className="mt-0.5 pl-4 font-mono text-xs text-slate-400">
+          <div className="mt-0.5 pl-4 text-xs text-slate-400">
             {record.raw.latitude.toFixed(5)}, {record.raw.longitude.toFixed(5)}
           </div>
         </div>
@@ -219,7 +217,7 @@ export default function StrategicPoints() {
         return (
           <a
             href={`tel:${record.phone}`}
-            className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-cyan-700 hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-700 hover:underline"
           >
             <FaPhoneAlt size={11} className="text-cyan-600" />
             <span>{record.phone}</span>
@@ -285,15 +283,6 @@ export default function StrategicPoints() {
         subtitle="Danh sách các Kho cứu trợ, Trung tâm sơ tán, Trạm y tế và Điểm hiểm họa trên hệ thống."
         actions={
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<FaWarehouse size={12} className="text-cyan-700" />}
-              onClick={() => navigate("/admin/warehouses")}
-            >
-              Quản lý kho
-            </Button>
-
             <Button
               variant="outline"
               size="sm"

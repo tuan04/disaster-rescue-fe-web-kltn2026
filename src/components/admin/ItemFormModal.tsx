@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FaBoxOpen, FaCloudUploadAlt, FaImage, FaTrash } from "react-icons/fa";
+import { FaCloudUploadAlt, FaImage, FaTrash } from "react-icons/fa";
 
-import Tag from "@/components/ui/common/Tag";
+import AppImage from "@/components/ui/common/AppImage";
 import Modal from "@/components/ui/common/Modal";
 import { createItem, updateItem } from "@/services/item";
 import {
-  itemUnitLabels,
   itemUnitList,
   type ItemResponse,
   type ItemUnit,
@@ -123,9 +122,14 @@ export default function ItemFormModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {item && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-            Mã vật phẩm: <span className="font-mono font-semibold select-all">{item.code || "Chưa có mã"}</span>
-          </div>
+          <FormField
+            label="Mã vật phẩm"
+            labelClassName="text-xs font-semibold text-text"
+            fieldSize="sm"
+            type="text"
+            value={item.code || "Chưa có mã"}
+            disabled
+          />
         )}
         {/* Tên vật tư */}
         <div>
@@ -168,28 +172,30 @@ export default function ItemFormModal({
 
           <div className="mt-1 flex items-center gap-4">
             {/* Box preview */}
-            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-background dark:border-white/20">
-              {imagePreview ? (
-                <>
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="h-full w-full object-cover"
-                  />
-                  <Button variant="unstyled"
-                    type="button"
-                    onClick={handleRemoveImage}
-                    className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger/80 text-white hover:bg-danger"
-                    title="Xóa ảnh"
-                  >
-                    <FaTrash size={10} />
-                  </Button>
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center text-text-muted">
-                  <FaImage size={24} />
-                  <span className="mt-1 text-[10px]">Chưa có ảnh</span>
-                </div>
+            <div className="relative h-24 w-24 shrink-0">
+              <AppImage
+                src={imagePreview}
+                alt="Preview"
+                variant="rounded"
+                size="2xl"
+                className="border-dashed border-slate-300 dark:border-white/20"
+                fallbackClassName="bg-background text-text-muted"
+                fallback={
+                  <div className="flex flex-col items-center justify-center text-text-muted">
+                    <FaImage size={24} />
+                    <span className="mt-1 text-[10px]">Chưa có ảnh</span>
+                  </div>
+                }
+              />
+              {imagePreview && (
+                <Button variant="unstyled"
+                  type="button"
+                  onClick={handleRemoveImage}
+                  className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger/80 text-white hover:bg-danger"
+                  title="Xóa ảnh"
+                >
+                  <FaTrash size={10} />
+                </Button>
               )}
             </div>
 
@@ -223,36 +229,6 @@ export default function ItemFormModal({
             </div>
           </div>
         </div>
-
-        {/* Live Preview Card */}
-        {name.trim() && (
-          <div className="rounded-lg border border-slate-200 bg-background/50 p-3 dark:border-white/10">
-            <span className="text-[11px] font-semibold uppercase text-text-muted">
-              Xem trước hiển thị:
-            </span>
-            <div className="mt-2 flex items-center gap-3 rounded-md border border-slate-200 bg-surface p-2.5 dark:border-white/10">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-background overflow-hidden">
-                {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt={name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <FaBoxOpen className="text-text-muted text-xl" />
-                )}
-              </div>
-              <div>
-                <p className="text-sm font-bold text-text">{name}</p>
-                <div className="mt-0.5">
-                  <Tag tone="info">
-                    Đơn vị: {itemUnitLabels[unit]}
-                  </Tag>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Action Buttons */}
         <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4 dark:border-white/10">

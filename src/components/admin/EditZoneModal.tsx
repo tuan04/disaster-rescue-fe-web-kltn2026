@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FaInfoCircle, FaCheckCircle } from "react-icons/fa";
+import { FaCheckCircle, FaMapMarkedAlt } from "react-icons/fa";
 
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
-import GisBoundaryMap from "@/components/admin/GisMap";
+import MapPickerModal from "@/components/admin/MapPickerModal";
 import { updateLocation } from "@/services/location";
 import { getUserNames } from "@/services/user";
 import type {
@@ -31,6 +31,7 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
   const [radiusMeters, setRadiusMeters] = useState(5000);
   const [status, setStatus] = useState<LocationStatus>("ACTIVE");
   const [isActive, setIsActive] = useState(true);
+  const [mapViewOpen, setMapViewOpen] = useState(false);
 
   // Fetch users for manager dropdown
   const { data: userOptions = [], isLoading: isLoadingUsers } = useQuery({
@@ -94,43 +95,47 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
   };
 
   return (
-    <Modal
-      open={open && Boolean(zone)}
-      title={zone ? `Chỉnh sửa khu vực: ${zone.name}` : "Chỉnh sửa khu vực"}
-      size="xl"
-      onClose={onClose}
-    >
+    <>
+      <Modal
+        open={open && Boolean(zone)}
+        title={zone ? `Chỉnh sửa khu vực: ${zone.name}` : "Chỉnh sửa khu vực"}
+        size="xl"
+        onClose={() => {
+          if (!mapViewOpen) onClose();
+        }}
+      >
       {zone && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Read-only Meta Info */}
-          <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Mã khu vực:</span>
-              <span className="font-mono font-medium text-slate-700 select-all">
-                {zone.code || "Chưa có mã"}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Ngày tạo:</span>
-              <span className="text-slate-600">{formatDate(zone.createdAt)}</span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Cập nhật lần cuối:</span>
-              <span className="text-slate-600">{formatDate(zone.modifiedAt)}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 pt-1 text-[11px] text-amber-600">
-              <FaInfoCircle size={12} className="shrink-0" />
-              <span>
-                Theo quy định điều phối, ranh giới bản đồ GIS không cho phép thay đổi tại đây.
-              </span>
-            </div>
-          </div>
-
-          {/* Form Fields: Only userId, name, radiusMeters, status, isActive */}
+          {/* Flat form grid: read-only metadata as disabled FormFields + editable fields */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField
+              containerClassName="sm:col-span-2"
+              label="Mã khu vực"
+              labelClassName="text-xs font-semibold text-slate-700"
+              fieldSize="sm"
+              type="text"
+              value={zone.code || "Chưa có mã"}
+              disabled
+            />
+
+            <FormField
+              label="Ngày tạo"
+              labelClassName="text-xs font-semibold text-slate-700"
+              fieldSize="sm"
+              type="text"
+              value={formatDate(zone.createdAt)}
+              disabled
+            />
+
+            <FormField
+              label="Cập nhật lần cuối"
+              labelClassName="text-xs font-semibold text-slate-700"
+              fieldSize="sm"
+              type="text"
+              value={formatDate(zone.modifiedAt)}
+              disabled
+            />
+
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Tên khu vực điều phối <span className="text-danger">*</span>
@@ -220,17 +225,25 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
             </div>
           </div>
 
-          {/* GIS Boundary Map Preview */}
-          <div className="border-t border-slate-100 pt-3">
-            <GisBoundaryMap
-              boundary={zone.boundary}
-              readOnly={true}
-              zoneName={zone.name}
-              height={220}
-              autoFit={true}
-              title="Ranh giới GIS hiện tại"
-              description="Ranh giới bản đồ của khu vực (không cho phép chỉnh sửa tại đây theo quy định điều phối)."
-            />
+          {/* GIS Boundary link */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <div>
+              <span className="block text-xs font-semibold text-slate-700">
+                Ranh giới GIS hiện tại
+              </span>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Ranh giới bản đồ của khu vực (không cho phép chỉnh sửa tại đây theo quy định điều phối).
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="unstyled"
+              onClick={() => setMapViewOpen(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-700 hover:underline"
+            >
+              <FaMapMarkedAlt size={12} />
+              <span>Xem trên bản đồ</span>
+            </Button>
           </div>
 
           {/* Modal Actions */}
@@ -257,6 +270,18 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
           </div>
         </form>
       )}
-    </Modal>
+      </Modal>
+
+      {zone && (
+        <MapPickerModal
+          open={mapViewOpen}
+          onClose={() => setMapViewOpen(false)}
+          mode="view"
+          title={`Ranh giới khu vực: ${zone.name}`}
+          boundary={zone.boundary}
+          zoneName={zone.name}
+        />
+      )}
+    </>
   );
 }

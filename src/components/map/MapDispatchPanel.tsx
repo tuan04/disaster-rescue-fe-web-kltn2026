@@ -99,7 +99,7 @@ export default function MapDispatchPanel({ point, locations, onClose, onOverlayC
   }, [point.id, radius, searching, canAssign, teams, selected, toggleTeam, mutation.isPending, nearby.isFetching, nearby.isError, onOverlayChange]);
   return <aside aria-label="Điều phối cứu hộ" className="absolute bottom-3 left-3 z-[1000] max-h-[55vh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl sm:bottom-auto sm:top-16 sm:max-h-[calc(100%-5rem)] sm:w-[370px]">
     <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Điều phối cứu hộ</h2><Button variant="unstyled" disabled={mutation.isPending} onClick={onClose} aria-label="Đóng điều phối" className="rounded px-2 py-1 text-xl disabled:opacity-40">×</Button></div>
-    <p title={point.detail.code} className="font-mono text-sm font-bold">#{point.detail.code || "Chưa có mã"}</p>
+    <p title={point.detail.code} className="text-sm font-bold">#{point.detail.code || "Chưa có mã"}</p>
     <div className="my-2 flex flex-wrap gap-2 text-xs"><Tag tone={point.detail.emergencyLevel === "HIGH" ? "danger" : point.detail.emergencyLevel === "MEDIUM" ? "warning" : "default"}>{emergencyLevelLabel[point.detail.emergencyLevel] ?? "Chưa đánh giá"}</Tag><Tag tone={assigned.length || submitted ? "info" : "warning"}>{assigned.length || submitted ? "Đã phân công" : rescueStatusLabel[point.detail.status]}</Tag></div>
     <p className="whitespace-pre-wrap break-words text-sm">{point.detail.content || "Chưa có mô tả"}</p>
     <p className="mt-2 text-sm text-slate-500">{point.address || "Chưa có địa chỉ"}</p>

@@ -16,10 +16,12 @@ import {
   FaWarehouse,
 } from "react-icons/fa";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Tag from "@/components/ui/common/Tag";
 import Button from "@/components/ui/common/Button";
 import FormField from "@/components/ui/common/FormField";
 import Modal from "@/components/ui/common/Modal";
+import QuantityInput from "@/components/ui/common/QuantityInput";
 import { getStrategicPoints } from "@/services/dispatch";
 import { allocateInventory, getWarehouseInventories } from "@/services/inventory";
 import { itemUnitLabels } from "@/types/item";
@@ -242,7 +244,7 @@ export default function AllocateInventoryModal({
                   {team.teamName}
                 </span>
                 {team.code && (
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500">
                     ({team.code})
                   </span>
                 )}
@@ -268,7 +270,7 @@ export default function AllocateInventoryModal({
                     {team.leaderName}
                   </strong>
                   {team.leaderPhone ? (
-                    <span className="ml-1 font-mono text-cyan-700">
+                    <span className="ml-1 text-cyan-700">
                       ({team.leaderPhone})
                     </span>
                   ) : null}
@@ -339,7 +341,7 @@ export default function AllocateInventoryModal({
                   <FaWarehouse className="text-cyan-600 shrink-0" />
                   <span>{selectedWarehouse.detail.name || "Kho cứu trợ"}</span>
                   {selectedWarehouse.detail.code && (
-                    <span className="font-mono text-[11px] font-normal text-slate-400">
+                    <span className="text-[11px] font-normal text-slate-400">
                       ({selectedWarehouse.detail.code})
                     </span>
                   )}
@@ -436,17 +438,14 @@ export default function AllocateInventoryModal({
                         >
                           {/* Item info */}
                           <div className="flex items-center gap-3 min-w-0">
-                            {inv.itemImageUrl ? (
-                              <img
-                                src={inv.itemImageUrl}
-                                alt={inv.itemName}
-                                className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-cyan-600">
-                                <FaBoxes size={16} />
-                              </div>
-                            )}
+                            <AppImage
+                              src={inv.itemImageUrl}
+                              alt={inv.itemName}
+                              variant="rounded"
+                              size="md"
+                              fallback={<FaBoxes size={16} />}
+                              fallbackClassName="bg-white text-cyan-600"
+                            />
                             <div className="min-w-0">
                               <p className="truncate text-xs font-bold text-slate-800">
                                 {inv.itemName}
@@ -465,26 +464,22 @@ export default function AllocateInventoryModal({
 
                           {/* Quantity controls */}
                           <div className="flex items-center gap-2 sm:self-center">
-                            <div className="relative w-28">
-                              <FormField
-                                type="number"
-                                min={0}
-                                max={inv.quantity}
-                                step={1}
-                                placeholder="Số lượng"
-                                value={currentVal}
-                                onChange={(e) =>
-                                  handleQuantityChange(inv.itemId, e.target.value)
-                                }
-                                className={`h-9 w-full rounded-md border px-2.5 text-xs outline-none transition-colors ${
-                                  isOver
-                                    ? "border-rose-500 bg-rose-50 text-rose-700 focus:ring-1 focus:ring-rose-500"
-                                    : isSelected
-                                      ? "border-cyan-600 bg-white text-slate-900 font-semibold"
-                                      : "border-slate-300 bg-white text-slate-700"
-                                }`}
-                              />
-                            </div>
+                            <QuantityInput
+                              size="sm"
+                              min={0}
+                              max={inv.quantity}
+                              value={currentVal === "" ? 0 : Number(currentVal)}
+                              highlight={isSelected}
+                              error={isOver}
+                              disabled={mutation.isPending}
+                              ariaLabel={`Số lượng cấp phát ${inv.itemName}`}
+                              onChange={(nextVal) =>
+                                handleQuantityChange(
+                                  inv.itemId,
+                                  nextVal === 0 ? "" : String(nextVal)
+                                )
+                              }
+                            />
 
                             <Button
                               variant="unstyled"

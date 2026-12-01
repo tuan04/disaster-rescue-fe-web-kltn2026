@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   FaBirthdayCake,
   FaCheckCircle,
+  FaCloudUploadAlt,
   FaEye,
   FaEyeSlash,
   FaIdCard,
@@ -11,17 +12,23 @@ import {
   FaMapMarkerAlt,
   FaPhoneAlt,
   FaShieldAlt,
+  FaTrash,
   FaUser,
   FaUserPlus,
-  FaUsers,
   FaVenusMars,
 } from "react-icons/fa";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import FormField from "@/components/ui/common/FormField";
 import Tag from "@/components/ui/common/Tag";
-import { createUserByAdmin, updateUserByAdmin } from "@/services/user";
+import { formatDateTime } from "@/helpers/dateHelper";
+import {
+  createUserByAdmin,
+  updateUserByAdmin,
+  uploadUserAvatar,
+} from "@/services/user";
 import type {
   AccountRole,
   AdminUserRequest,
@@ -44,7 +51,9 @@ interface UserFormContentProps {
 }
 
 function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
+  const queryClient = useQueryClient();
   const isEdit = Boolean(user);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form states - Basic Info
   const [phone, setPhone] = useState(user?.phone || "");
@@ -53,7 +62,48 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [sex, setSex] = useState<SexEnum>("MALE");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    user?.avatarUrl || null
+  );
   const [birthDate, setBirthDate] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview && avatarPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(avatarPreview);
+      }
+    };
+  }, [avatarPreview]);
+
+  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      toast.error("Chỉ hỗ trợ ảnh định dạng JPG hoặc PNG");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Kích thước ảnh đại diện tối đa 5 MB");
+      e.target.value = "";
+      return;
+    }
+
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setAvatarUrl("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   // Role & Status
   const [role, setRole] = useState<AccountRole>(() => {
@@ -81,12 +131,22 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
   // Mutation for creating/updating
   const mutation = useMutation({
     mutationFn: async (payload: AdminUserRequest) => {
-      if (isEdit && user) {
-        return updateUserByAdmin(user.id, payload);
+      let finalAvatarUrl = payload.avatarUrl;
+      if (avatarFile) {
+        finalAvatarUrl = await uploadUserAvatar(avatarFile, user?.id);
       }
-      return createUserByAdmin(payload);
+      const nextPayload: AdminUserRequest = {
+        ...payload,
+        avatarUrl: finalAvatarUrl,
+      };
+
+      if (isEdit && user) {
+        return updateUserByAdmin(user.id, nextPayload);
+      }
+      return createUserByAdmin(nextPayload);
     },
     onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
       toast.success(
         isEdit
           ? `Cập nhật người dùng "${res.fullName || res.phone}" thành công!`
@@ -188,27 +248,36 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 text-sm text-slate-700">
-      {/* Read-only banner if editing */}
-      {isEdit && user && (
-        <div className="flex flex-wrap items-center justify-between rounded-lg border border-cyan-100 bg-cyan-50/70 p-3 text-xs text-cyan-900">
-          <div>
-            <span className="font-semibold">Mã người dùng: </span>
-            <span className="font-mono text-cyan-800 select-all">{user.code || "Chưa có mã"}</span>
-          </div>
-          <div className="text-slate-500">
-            Đăng ký: {new Date(user.createdAt).toLocaleDateString("vi-VN")}
-          </div>
-        </div>
-      )}
-
-      {/* SECTION 1: THÔNG TIN CƠ BẢN */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+      {/* SECTION 1: THÔNG TIN CƠ BẢN (phẳng, không khung bao bọc) */}
+      <div>
         <div className="mb-3 flex items-center gap-2 font-semibold text-slate-800">
           <FaUser className="text-cyan-700" size={14} />
           <span>Thông tin cá nhân cơ bản</span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {isEdit && user && (
+            <>
+              <FormField
+                label="Mã người dùng"
+                labelClassName="text-xs font-semibold text-slate-600"
+                fieldSize="sm"
+                type="text"
+                value={user.code || "Chưa có mã"}
+                disabled
+              />
+
+              <FormField
+                label="Ngày đăng ký"
+                labelClassName="text-xs font-semibold text-slate-600"
+                fieldSize="sm"
+                type="text"
+                value={formatDateTime(user.createdAt)}
+                disabled
+              />
+            </>
+          )}
+
           {/* Họ và tên */}
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">
@@ -240,7 +309,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             placeholder="0912345678"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="font-mono text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+            className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
           />
 
           {/* Mật khẩu (chỉ hiển thị khi tạo mới) */}
@@ -275,7 +344,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
               placeholder="Tối thiểu 8 ký tự (VD: 11111111)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="font-mono text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+              className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
             />
           )}
 
@@ -312,41 +381,84 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
             className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
           />
 
-          {/* Avatar URL */}
+          {/* Ảnh đại diện: chọn từ máy hoặc nhập URL */}
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Đường dẫn ảnh đại diện
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600">
+              Ảnh đại diện
             </label>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-500 shadow-sm">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt="Avatar Preview"
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <span>{fullName ? fullName.slice(-1).toUpperCase() : "U"}</span>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative h-14 w-14 shrink-0">
+                <AppImage
+                  src={avatarPreview}
+                  alt={fullName || "Ảnh đại diện"}
+                  name={fullName}
+                  variant="avatar"
+                  size="custom"
+                  className="h-14 w-14 text-sm shadow-sm"
+                />
+                {avatarPreview && (
+                  <Button
+                    variant="unstyled"
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white shadow hover:bg-rose-700"
+                    title="Xóa ảnh đại diện"
+                    aria-label="Xóa ảnh đại diện"
+                  >
+                    <FaTrash size={9} />
+                  </Button>
                 )}
               </div>
-              <FormField
-                type="url"
-                maxLength={255}
-                placeholder="https://example.com/avatar.jpg"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                className="h-9 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
-              />
+
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50">
+                    <FaCloudUploadAlt className="text-cyan-700" size={14} />
+                    <span>
+                      {avatarFile ? "Đổi ảnh khác" : "Chọn ảnh từ máy"}
+                    </span>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png"
+                      onChange={handleAvatarFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-xs text-slate-500">
+                    {avatarFile
+                      ? avatarFile.name
+                      : "Hỗ trợ JPG, PNG (tối đa 5 MB)"}
+                  </span>
+                </div>
+
+                <FormField
+                  fieldSize="sm"
+                  type="url"
+                  maxLength={255}
+                  placeholder="Hoặc dán đường dẫn ảnh trực tiếp (https://...)"
+                  value={avatarUrl}
+                  onChange={(e) => {
+                    const nextUrl = e.target.value;
+                    setAvatarUrl(nextUrl);
+                    if (avatarFile) {
+                      setAvatarFile(null);
+                      if (fileInputRef.current) {
+                        fileInputRef.current.value = "";
+                      }
+                    }
+                    setAvatarPreview(nextUrl.trim() || null);
+                  }}
+                  className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                />
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* SECTION 2: VAI TRÒ & TRẠNG THÁI */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+      {/* SECTION 2: VAI TRÒ & TRẠNG THÁI (phẳng, chỉ dùng đường kẻ phân tách) */}
+      <div className="border-t border-slate-100 pt-4">
         <div className="mb-3 flex items-center gap-2 font-semibold text-slate-800">
           <FaShieldAlt className="text-cyan-700" size={14} />
           <span>Phân quyền & Trạng thái hoạt động</span>
@@ -402,25 +514,25 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
           </div>
         </div>
 
-        {/* Role info alert */}
-        <div className="mt-3 rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-600">
+        {/* Role info note */}
+        <p className="mt-2.5 text-xs text-slate-500">
           {role === "CITIZEN" ? (
-            <span className="text-slate-600">
+            <span>
               Tài khoản <strong>Người dân</strong> có quyền báo cứu hộ SOS và theo dõi thông tin cứu trợ. Không yêu cầu thông tin hồ sơ cứu hộ.
             </span>
           ) : (
-            <span className="text-cyan-800">
+            <span>
               Vai trò <strong>{role}</strong> là nhân sự nghiệp vụ cứu hộ. Hệ thống yêu cầu cung cấp hồ sơ cứu trợ (CCCD, trạng thái phê duyệt) bên dưới.
             </span>
           )}
-        </div>
+        </p>
       </div>
 
-      {/* SECTION 3: HỒ SƠ TÌNH NGUYỆN VIÊN / CỨU HỘ VIÊN */}
+      {/* SECTION 3: HỒ SƠ TÌNH NGUYỆN VIÊN / CỨU HỘ VIÊN (phẳng) */}
       {isEmployeeRole && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-4">
+        <div className="border-t border-slate-100 pt-4">
           <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold text-amber-900">
+            <div className="flex items-center gap-2 font-semibold text-slate-800">
               <FaIdCard className="text-amber-700" size={14} />
               <span>Hồ sơ cứu hộ viên / Nhân sự nghiệp vụ</span>
             </div>
@@ -439,7 +551,7 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
               placeholder="VD: 001201012345"
               value={cccdNumber}
               onChange={(e) => setCccdNumber(e.target.value.replace(/\D/g, ""))}
-              className="font-mono text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+              className="text-slate-800 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
             />
 
             {/* Trạng thái duyệt CCCD */}
@@ -458,23 +570,22 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
               </FormField>
             </div>
 
-            {/* Đội cứu hộ (Chỉ hiển thị thông tin nếu đã thuộc đội, không cho tạo hoặc sửa tại đây) */}
+            {/* Đội cứu hộ (disabled FormField — không cho sửa tại đây) */}
             {isEdit && user?.teamName && (
-              <div className="sm:col-span-2">
-                <span className="mb-1 block text-xs font-semibold text-slate-600">
-                  Đội cứu hộ trực thuộc
-                </span>
-                <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
-                  <FaUsers size={14} className="text-cyan-700" />
-                  <span className="font-semibold text-slate-800">{user.teamName}</span>
-                  {user.teamId && (
-                    <span className="font-mono text-xs text-slate-400">({user.teamId})</span>
-                  )}
-                  <span className="ml-auto text-[11px] text-slate-400 italic">
-                    (Phân đội được quản lý bởi chức năng Điều phối / Đội cứu hộ)
-                  </span>
-                </div>
-              </div>
+              <FormField
+                containerClassName="sm:col-span-2"
+                label="Đội cứu hộ trực thuộc"
+                labelClassName="text-xs font-semibold text-slate-600"
+                hint="Phân đội được quản lý tại chức năng Điều phối / Quản lý đội cứu hộ."
+                fieldSize="sm"
+                type="text"
+                value={
+                  user.teamId
+                    ? `${user.teamName} (${user.teamId})`
+                    : user.teamName
+                }
+                disabled
+              />
             )}
 
             {/* Địa chỉ */}

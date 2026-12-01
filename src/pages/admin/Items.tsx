@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   FaBoxes,
-  FaImage,
   FaPlus,
   FaRedo,
   FaSearch,
@@ -16,9 +15,9 @@ import {
   type DataTableColumn,
   TableActions,
 } from "@/components/ui/admin/AdminUi";
+import AppImage from "@/components/ui/common/AppImage";
 import Section from "@/components/ui/common/Section";
 import ItemFormModal from "@/components/admin/ItemFormModal";
-import ItemDetailModal from "@/components/admin/ItemDetailModal";
 import Modal from "@/components/ui/common/Modal";
 import FormField from "@/components/ui/common/FormField";
 import Pagination from "@/components/ui/common/Pagination";
@@ -46,8 +45,6 @@ export default function Items() {
 
   // Modals state
   const [formModalOpen, setFormModalOpen] = useState(false);
-  const [viewModalOpen, setViewModalOpen] = useState(false);
-  const [viewingItem, setViewingItem] = useState<ItemResponse | null>(null);
   const [editingItem, setEditingItem] = useState<ItemResponse | null>(null);
   const [deletingItem, setDeletingItem] = useState<ItemResponse | null>(null);
 
@@ -108,17 +105,14 @@ export default function Items() {
       key: "image",
       title: "Hình ảnh",
       render: (record) => (
-        <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-background dark:border-white/10">
-          {record.imageUrl ? (
-            <img
-              src={record.imageUrl}
-              alt={record.name}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <FaImage className="text-text-muted" size={18} />
-          )}
-        </div>
+        <AppImage
+          src={record.imageUrl}
+          alt={record.name}
+          variant="thumbnail"
+          size="lg"
+          className="dark:border-white/10"
+          fallbackClassName="bg-background text-text-muted"
+        />
       ),
     },
     {
@@ -127,7 +121,7 @@ export default function Items() {
       render: (record) => (
         <div>
           <span className="font-semibold text-text">{record.name}</span>
-          <div className="mt-0.5 text-[11px] font-mono text-text-muted">
+          <div className="mt-0.5 text-[11px] text-text-muted">
             {record.code || "Chưa có mã"}
           </div>
         </div>
@@ -160,14 +154,28 @@ export default function Items() {
       ),
     },
     {
+      key: "modifiedAt",
+      title: "Ngày cập nhật",
+      render: (record) => (
+        <span className="text-xs text-text-muted">
+          {record.modifiedAt
+            ? new Date(record.modifiedAt).toLocaleDateString("vi-VN", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "-"}
+        </span>
+      ),
+    },
+    {
       key: "actions",
       title: "Thao tác",
       render: (record) => (
         <TableActions
-          onView={() => {
-            setViewingItem(record);
-            setViewModalOpen(true);
-          }}
+          showView={false}
           onEdit={() => {
             setEditingItem(record);
             setFormModalOpen(true);
@@ -305,20 +313,6 @@ export default function Items() {
           setEditingItem(null);
         }}
         item={editingItem}
-      />
-
-      {/* Detail Modal (View) */}
-      <ItemDetailModal
-        open={viewModalOpen}
-        onClose={() => {
-          setViewModalOpen(false);
-          setViewingItem(null);
-        }}
-        item={viewingItem}
-        onEdit={(item) => {
-          setEditingItem(item);
-          setFormModalOpen(true);
-        }}
       />
 
       {/* Delete Confirmation Modal */}

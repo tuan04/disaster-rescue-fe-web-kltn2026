@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 import { useDispatch, useSelector } from 'react-redux';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
@@ -7,22 +7,37 @@ import { Toaster } from 'react-hot-toast';
 import MapLayout from '@/layouts/MapLayout';
 import AdminLayout from '@/layouts/AdminLayout';
 
-import MapPage from '@/pages/public/MapPage';
-import LoginPage from '@/pages/auth/LoginPage';
-import Dashboard from '@/pages/admin/Dashboard';
-import Users from '@/pages/admin/Users';
-import Reports from '@/pages/admin/Reports';
-import StrategicPoints from '@/pages/admin/StrategicPoints';
-import ZoneManagement from '@/pages/admin/ZoneManagement';
-import SocialFeeds from '@/pages/admin/SocialFeeds';
-import RescueTeams from '@/pages/admin/RescueTeams';
-import Campaigns from '@/pages/admin/Campaigns';
-import Items from '@/pages/admin/Items';
-import Warehouses from '@/pages/admin/Warehouses';
 import { login, finishAuthInitialization } from '@/store/authSlice';
 import type { AppDispatch, RootState } from '@/store/store';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { refreshToken } from './services/auth';
+
+const MapPage = lazy(() => import('@/pages/public/MapPage'));
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
+const Dashboard = lazy(() => import('@/pages/admin/Dashboard'));
+const Users = lazy(() => import('@/pages/admin/Users'));
+const Reports = lazy(() => import('@/pages/admin/Reports'));
+const StrategicPoints = lazy(() => import('@/pages/admin/StrategicPoints'));
+const ZoneManagement = lazy(() => import('@/pages/admin/ZoneManagement'));
+const SocialFeeds = lazy(() => import('@/pages/admin/SocialFeeds'));
+const RescueTeams = lazy(() => import('@/pages/admin/RescueTeams'));
+const Campaigns = lazy(() => import('@/pages/admin/Campaigns'));
+const Items = lazy(() => import('@/pages/admin/Items'));
+const Warehouses = lazy(() => import('@/pages/admin/Warehouses'));
+
+function withSuspense(element: ReactNode) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[240px] w-full items-center justify-center text-sm text-slate-500">
+          Đang tải trang...
+        </div>
+      }
+    >
+      {element}
+    </Suspense>
+  );
+}
 
 function AuthBootstrap() {
   const dispatch = useDispatch<AppDispatch>();
@@ -73,13 +88,13 @@ const router = createBrowserRouter([
     path: '/',
     element: <MapLayout />,
     children: [
-      { index: true, element: <MapPage /> },
-      { path: 'map', element: <MapPage /> },
+      { index: true, element: withSuspense(<MapPage />) },
+      { path: 'map', element: withSuspense(<MapPage />) },
     ],
   },
   {
     path: '/login',
-    element: <LoginPage />,
+    element: withSuspense(<LoginPage />),
   },
   {
     path: '/admin',
@@ -89,17 +104,17 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'users', element: <Users /> },
-      { path: 'reports', element: <Reports /> },
-      { path: 'sos-requests', element: <Reports /> },
-      { path: 'strategic-points', element: <StrategicPoints /> },
-      { path: 'warehouses', element: <Warehouses /> },
-      { path: 'items', element: <Items /> },
-      { path: 'rescue-teams', element: <RescueTeams /> },
-      { path: 'campaigns', element: <Campaigns /> },
-      { path: 'zones', element: <ZoneManagement /> },
-      { path: 'social-feeds', element: <SocialFeeds /> },
+      { index: true, element: withSuspense(<Dashboard />) },
+      { path: 'users', element: withSuspense(<Users />) },
+      { path: 'reports', element: withSuspense(<Reports />) },
+      { path: 'sos-requests', element: withSuspense(<Reports />) },
+      { path: 'strategic-points', element: withSuspense(<StrategicPoints />) },
+      { path: 'warehouses', element: withSuspense(<Warehouses />) },
+      { path: 'items', element: withSuspense(<Items />) },
+      { path: 'rescue-teams', element: withSuspense(<RescueTeams />) },
+      { path: 'campaigns', element: withSuspense(<Campaigns />) },
+      { path: 'zones', element: withSuspense(<ZoneManagement />) },
+      { path: 'social-feeds', element: withSuspense(<SocialFeeds />) },
     ],
   },
   {

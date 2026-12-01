@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FaBoxes,
   FaCheck,
-  FaMinus,
   FaPlus,
   FaRedo,
   FaTimes,
@@ -25,8 +24,9 @@ import {
 } from "@/services/inventory";
 import { itemUnitLabels } from "@/types/item";
 import type { WarehouseInventoryResponse } from "@/types/inventory";
+import AppImage from "@/components/ui/common/AppImage";
 import Button from "@/components/ui/common/Button";
-import FormField from "@/components/ui/common/FormField";
+import QuantityInput from "@/components/ui/common/QuantityInput";
 import Tag from "@/components/ui/common/Tag";
 
 type WarehouseInventoryRow = WarehouseInventoryResponse & { key: string };
@@ -157,17 +157,15 @@ export default function WarehouseInventorySection({
       title: "Vật phẩm cứu trợ",
       render: (record) => (
         <div className="flex items-center gap-3">
-          {record.itemImageUrl ? (
-            <img
-              src={record.itemImageUrl}
-              alt={record.itemName}
-              className="h-9 w-9 rounded-lg border border-slate-200 object-cover"
-            />
-          ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
-              <FaBoxes size={16} />
-            </div>
-          )}
+          <AppImage
+            src={record.itemImageUrl}
+            alt={record.itemName}
+            variant="rounded"
+            size="custom"
+            className="h-9 w-9"
+            fallback={<FaBoxes size={16} />}
+            fallbackClassName="bg-slate-50 text-slate-500"
+          />
           <div>
             <span className="font-semibold text-slate-900">{record.itemName}</span>
             <div className="text-xs text-slate-400">
@@ -186,51 +184,18 @@ export default function WarehouseInventorySection({
 
         return (
           <div className="flex items-center gap-2">
-            {/* Bộ điều khiển số lượng Inline */}
-            <div
-              className={`flex items-center rounded-lg border overflow-hidden ${isModified
-                  ? "border-cyan-500 ring-1 ring-cyan-500 bg-cyan-50/30"
-                  : "border-slate-300 bg-white"
-                }`}
-            >
-              <Button variant="unstyled"
-                type="button"
-                onClick={() => handleQuantityChange(record.id, currentDraft - 1)}
-                disabled={currentDraft <= 0}
-                className="px-2 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 text-xs font-bold transition-colors"
-                title="Giảm 1"
-              >
-                <FaMinus size={9} />
-              </Button>
-
-              <FormField
-                type="number"
-                min={0}
-                value={currentDraft}
-                onChange={(e) =>
-                  handleQuantityChange(record.id, parseInt(e.target.value) || 0)
-                }
-                className={`w-14 text-center text-xs font-bold py-1 focus:outline-none ${isModified ? "text-cyan-800 font-extrabold" : "text-slate-900"
-                  }`}
-              />
-
-              <Button variant="unstyled"
-                type="button"
-                onClick={() => handleQuantityChange(record.id, currentDraft + 1)}
-                className="px-2 py-1 text-slate-600 hover:bg-slate-100 text-xs font-bold transition-colors"
-                title="Tăng 1"
-              >
-                <FaPlus size={9} />
-              </Button>
-            </div>
+            <QuantityInput
+              size="sm"
+              min={0}
+              value={currentDraft}
+              highlight={isModified}
+              ariaLabel={`Số lượng ${record.itemName}`}
+              onChange={(nextVal) => handleQuantityChange(record.id, nextVal)}
+            />
 
             <span className="text-xs text-slate-500">
               {itemUnitLabels[record.itemUnit]}
             </span>
-
-            <Tag tone={currentDraft > 0 ? "success" : "danger"}>
-              {currentDraft > 0 ? "Còn hàng" : "Hết hàng"}
-            </Tag>
 
             {isModified && (
               <Tag tone="warning">Gốc: {record.quantity}</Tag>
@@ -307,15 +272,7 @@ export default function WarehouseInventorySection({
 
           {/* Thanh nổi thông báo và lưu thay đổi khi isDirty */}
           {isDirty && (
-            <div className="m-4 flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 shadow-sm animate-in fade-in slide-in-from-bottom-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                <span className="font-semibold">
-                  Bạn có {changedItems.length} mặt hàng đã thay đổi số lượng tồn kho nhưng chưa lưu vào hệ thống!
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
+              <div className="flex justify-end gap-2 p-3">
                 <Button
                   variant="outline"
                   size="sm"
@@ -337,7 +294,6 @@ export default function WarehouseInventorySection({
                     : `Lưu thay đổi (${changedItems.length})`}
                 </Button>
               </div>
-            </div>
           )}
         </div>
       )}

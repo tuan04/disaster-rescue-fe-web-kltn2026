@@ -1,10 +1,12 @@
-import { FaEdit } from "react-icons/fa";
+import { useState } from "react";
+import { FaEdit, FaMapMarkedAlt } from "react-icons/fa";
 import { useQuery } from "@tanstack/react-query";
 import { getUserNames } from "@/services/user";
 
 import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
-import GisBoundaryMap from "@/components/admin/GisMap";
+import DetailList, { DetailItem } from "@/components/ui/common/DetailList";
+import MapPickerModal from "@/components/admin/MapPickerModal";
 import { formatDate } from "@/helpers/dateHelper";
 import { locationStatusMeta, type LocationPageResponse } from "@/types/location";
 import Button from "@/components/ui/common/Button";
@@ -22,6 +24,8 @@ export default function ZoneDetailModal({
   zone,
   onEdit,
 }: ZoneDetailModalProps) {
+  const [mapViewOpen, setMapViewOpen] = useState(false);
+
   const managers = useQuery({
     queryKey: ["user-names"],
     queryFn: getUserNames,
@@ -29,14 +33,20 @@ export default function ZoneDetailModal({
     staleTime: 5 * 60 * 1000,
   });
   const managerCode = managers.data?.find(user => user.id === zone?.userId)?.code;
+  const vertexCount = Array.isArray(zone?.boundary?.coordinates?.[0])
+    ? Math.max(0, zone.boundary.coordinates[0].length - 1)
+    : 0;
 
   return (
-    <Modal
-      open={open}
-      title={zone ? `Chi tiết khu vực: ${zone.name}` : "Chi tiết khu vực"}
-      size="2xl"
-      onClose={onClose}
-    >
+    <>
+      <Modal
+        open={open}
+        title={zone ? `Chi tiết khu vực: ${zone.name}` : "Chi tiết khu vực"}
+        size="xl"
+        onClose={() => {
+          if (!mapViewOpen) onClose();
+        }}
+      >
       {zone && (
         <div className="space-y-5">
           {/* Quick Badges */}
@@ -55,59 +65,62 @@ export default function ZoneDetailModal({
           </div>
 
           {/* Information Grid */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg bg-slate-50 p-4 border border-slate-200/60 text-sm">
-            <div>
-              <span className="text-xs text-slate-400 block">Mã khu vực</span>
-              <span className="font-mono text-xs text-slate-700 select-all">
-                {zone.code || "Chưa có mã"}
-              </span>
-            </div>
+          <DetailList columns={2} divided>
+            <DetailItem label="Mã khu vực" emptyText="Chưa có mã">
+              {zone.code ? (
+                <span className="select-all">{zone.code}</span>
+              ) : null}
+            </DetailItem>
 
-            <div>
-              <span className="text-xs text-slate-400 block">Tên khu vực</span>
-              <span className="font-medium text-text">{zone.name}</span>
-            </div>
+            <DetailItem label="Tên khu vực" value={zone.name} />
 
-            <div>
-              <span className="text-xs text-slate-400 block">Người quản trị</span>
-              <span className="font-medium text-text">
-                {zone.userName || "Chưa có thông tin"}
-              </span>
-              {zone.userId && (
-                <span className="block font-mono text-[11px] text-slate-400 select-all">
-                  Mã người dùng: {managerCode || (managers.isPending ? "Đang tải…" : "Chưa có mã")}
-                </span>
-              )}
-            </div>
+            <DetailItem label="Người quản trị" emptyText="Chưa có thông tin">
+              {zone.userName || zone.userId ? (
+                <div>
+                  <div>{zone.userName || "Chưa có thông tin"}</div>
+                  {zone.userId && (
+                    <div className="mt-0.5 text-xs text-slate-400 select-all">
+                      Mã người dùng:{" "}
+                      {managerCode ||
+                        (managers.isPending ? "Đang tải…" : "Chưa có mã")}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </DetailItem>
 
-            <div>
-              <span className="text-xs text-slate-400 block">Số điện thoại</span>
-              <span className="font-medium text-text">
-                {zone.userPhone || "Chưa có thông tin"}
-              </span>
-            </div>
-
-            <div>
-              <span className="text-xs text-slate-400 block">Thời gian tạo</span>
-              <span className="text-xs text-slate-600">{formatDate(zone.createdAt)}</span>
-            </div>
-
-            <div>
-              <span className="text-xs text-slate-400 block">Lần cập nhật cuối</span>
-              <span className="text-xs text-slate-600">{formatDate(zone.modifiedAt)}</span>
-            </div>
-          </div>
-
-          {/* GIS Boundary Map */}
-          <div>
-            <GisBoundaryMap
-              boundary={zone.boundary}
-              readOnly={true}
-              zoneName={zone.name}
-              height={320}
-              autoFit={true}
+            <DetailItem
+              label="Số điện thoại"
+              value={zone.userPhone}
+              emptyText="Chưa có thông tin"
             />
-          </div>
+
+            <DetailItem label="Thời gian tạo" value={formatDate(zone.createdAt)} />
+
+            <DetailItem
+              label="Lần cập nhật cuối"
+              value={formatDate(zone.modifiedAt)}
+            />
+
+            <DetailItem label="Ranh giới bản đồ (GIS)" span={2}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span>
+                  {vertexCount >= 3
+                    ? `Đa giác gồm ${vertexCount} đỉnh tọa độ`
+                    : "Chưa có đa giác ranh giới"}
+                </span>
+                <Button
+                  variant="unstyled"
+                  type="button"
+                  onClick={() => setMapViewOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-cyan-700 hover:underline"
+                >
+                  <FaMapMarkedAlt size={11} />
+                  <span>Xem trên bản đồ</span>
+                </Button>
+              </div>
+            </DetailItem>
+          </DetailList>
 
           {/* Modal Actions */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -117,6 +130,7 @@ export default function ZoneDetailModal({
                 size="sm"
                 icon={<FaEdit size={12} />}
                 onClick={() => {
+                  setMapViewOpen(false);
                   onClose();
                   onEdit(zone);
                 }}
@@ -134,6 +148,18 @@ export default function ZoneDetailModal({
           </div>
         </div>
       )}
-    </Modal>
+      </Modal>
+
+      {zone && (
+        <MapPickerModal
+          open={mapViewOpen}
+          onClose={() => setMapViewOpen(false)}
+          mode="view"
+          title={`Ranh giới khu vực: ${zone.name}`}
+          boundary={zone.boundary}
+          zoneName={zone.name}
+        />
+      )}
+    </>
   );
 }

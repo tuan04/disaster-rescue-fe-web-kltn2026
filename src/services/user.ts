@@ -4,10 +4,70 @@ import type { ApiResponse } from "@/types/response";
 import type {
   AdminUserRequest,
   AdminUserResponse,
+  SexEnum,
   UserFilterRequest,
   UserIDAndNameResponse,
   UserListResponse,
+  UserProfileResponse,
 } from "@/types/user";
+
+export const getMyProfile = async (): Promise<UserProfileResponse> => {
+  const response = await get<ApiResponse<UserProfileResponse>>("/v1/users/me");
+  return response.data;
+};
+
+export interface UpdateMyProfilePayload {
+  fullName?: string;
+  sex?: SexEnum;
+  birthDate?: string;
+  avatar?: File | null;
+}
+
+export const updateMyProfile = async (
+  payload: UpdateMyProfilePayload
+): Promise<UserProfileResponse> => {
+  const formData = new FormData();
+  if (payload.fullName !== undefined) {
+    formData.append("fullName", payload.fullName);
+  }
+  if (payload.sex !== undefined) {
+    formData.append("sex", payload.sex);
+  }
+  if (payload.birthDate) {
+    formData.append("birthDate", payload.birthDate);
+  }
+  if (payload.avatar) {
+    formData.append("avatar", payload.avatar);
+  }
+
+  const response = await patch<ApiResponse<UserProfileResponse>>(
+    "/v1/users/me",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+  return response.data;
+};
+
+export const uploadUserAvatar = async (
+  file: File,
+  userId?: string
+): Promise<string> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (userId) {
+    formData.append("userId", userId);
+  }
+  const response = await post<ApiResponse<string>>("/v1/users/avatar", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data;
+};
 
 export const getUserNames = async (): Promise<UserIDAndNameResponse[]> => {
   const response = await get<ApiResponse<UserIDAndNameResponse[]>>("/v1/users/names");

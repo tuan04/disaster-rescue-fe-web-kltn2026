@@ -1,20 +1,24 @@
+import { useState } from "react";
 import {
   FaCampground,
   FaEdit,
   FaExclamationTriangle,
   FaExternalLinkAlt,
   FaHospital,
+  FaMapMarkedAlt,
   FaMapMarkerAlt,
-  FaPhoneAlt,
   FaShieldAlt,
   FaTint,
   FaWarehouse,
 } from "react-icons/fa";
 
+import AppImage from "@/components/ui/common/AppImage";
 import Tag from "@/components/ui/common/Tag";
 import Modal from "@/components/ui/common/Modal";
-import GisBoundaryMap from "@/components/admin/GisMap";
+import DetailList, { DetailItem } from "@/components/ui/common/DetailList";
+import MapPickerModal from "@/components/admin/MapPickerModal";
 import WarehouseInventorySection from "@/components/admin/WarehouseInventorySection";
+import { formatDateTime } from "@/helpers/dateHelper";
 import {
   pointTypeLabel,
   safePointTypeLabel,
@@ -73,147 +77,145 @@ export default function StrategicPointDetailModal({
   point,
   onEdit,
 }: StrategicPointDetailModalProps) {
+  const [mapViewOpen, setMapViewOpen] = useState(false);
+
   const handleEdit = () => {
     if (!point) return;
     const pointToEdit = point.raw;
+    setMapViewOpen(false);
     onClose();
     onEdit?.(pointToEdit);
   };
 
   return (
-    <Modal
-      open={open && Boolean(point)}
-      title={point?.pointType === "WARE_HOUSE" ? `Quản lý kho: ${point.name}` : "Chi tiết điểm chiến lược"}
-      size={point?.pointType === "WARE_HOUSE" ? "2xl" : "lg"}
-      onClose={onClose}
-    >
-      {point && (
-        <div className="flex flex-col gap-4">
-          {/* Header info */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
-              {getPointTypeIcon(
-                point.pointType,
-                point.raw.pointType === "SAFE_ZONE"
-                  ? point.raw.detail.safePointType
-                  : undefined
-              )}
+    <>
+      <Modal
+        open={open && Boolean(point)}
+        title={point?.pointType === "WARE_HOUSE" ? `Quản lý kho: ${point.name}` : "Chi tiết điểm chiến lược"}
+        size={point?.pointType === "WARE_HOUSE" ? "2xl" : "lg"}
+        onClose={() => {
+          if (!mapViewOpen) onClose();
+        }}
+      >
+        {point && (
+          <div className="flex flex-col gap-4">
+            {/* Quick Badges */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Tag tone="default">
+                {point.subTypeLabel || pointTypeLabel[point.pointType]}
+              </Tag>
+              <Tag tone={point.statusTone}>{point.status}</Tag>
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                {point.name}
-              </h3>
-              {(point.raw.pointType === "WARE_HOUSE" || point.raw.pointType === "SAFE_ZONE" || point.raw.pointType === "HAZARD") && (
-                <div className="mt-1 text-xs text-slate-500">{point.raw.pointType === "WARE_HOUSE" ? "Mã kho" : point.raw.pointType === "SAFE_ZONE" ? "Mã điểm an toàn" : "Mã báo cáo nguy hiểm"}: <span className="font-mono select-all">{point.raw.detail.code || "Chưa có mã"}</span></div>
-              )}
-              <div className="mt-0.5 flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-500">
-                  {pointTypeLabel[point.pointType]}
-                </span>
-                {point.subTypeLabel && (
-                  <Tag tone="default">{point.subTypeLabel}</Tag>
-                )}
-                <Tag tone={point.statusTone}>
-                  {point.status}
-                </Tag>
-              </div>
-            </div>
-          </div>
 
-          {/* Interactive Map Preview (chỉ hiển thị cho các điểm khác, ẩn khi là WARE_HOUSE để tối ưu giao diện quản lý tồn kho) */}
-          {point.pointType !== "WARE_HOUSE" && (
-            <div className="overflow-hidden rounded-lg border border-slate-200">
-              <GisBoundaryMap
-                markers={[
-                  {
-                    id: point.id,
-                    latitude: point.raw.latitude,
-                    longitude: point.raw.longitude,
-                    title: point.name,
-                    subtitle: point.subTypeLabel || pointTypeLabel[point.pointType],
-                    pointType: point.pointType,
-                    subType: point.raw.pointType === "SAFE_ZONE" ? point.raw.detail.safePointType : undefined,
-                    address: point.address,
-                    phone: point.phone,
-                    status: point.status,
-                  },
-                ]}
-                readOnly={true}
-                autoFit={true}
-                height={200}
-                hideHeader={true}
-              />
-            </div>
-          )}
-
-          {/* Address & Contact Phone */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase">
-                Địa chỉ & Tọa độ
-              </span>
-              <p className="mt-1 text-sm font-medium text-slate-800 line-clamp-1" title={point.address}>
-                {point.address}
-              </p>
-              <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                <span className="font-mono">
-                  {point.raw.latitude.toFixed(5)}, {point.raw.longitude.toFixed(5)}
-                </span>
-                <a
-                  href={`https://www.google.com/maps?q=${point.raw.latitude},${point.raw.longitude}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-cyan-700 hover:underline"
+            {/* Thông tin chi tiết dạng phẳng */}
+            <DetailList columns={2} divided>
+              {(point.raw.pointType === "WARE_HOUSE" ||
+                point.raw.pointType === "SAFE_ZONE" ||
+                point.raw.pointType === "HAZARD") && (
+                <DetailItem
+                  label={
+                    point.raw.pointType === "WARE_HOUSE"
+                      ? "Mã kho"
+                      : point.raw.pointType === "SAFE_ZONE"
+                        ? "Mã điểm an toàn"
+                        : "Mã báo cáo nguy hiểm"
+                  }
+                  emptyText="Chưa có mã"
                 >
-                  <span>Google Maps</span>
-                  <FaExternalLinkAlt size={10} />
-                </a>
-              </div>
-            </div>
+                  {point.raw.detail.code ? (
+                    <span className="select-all">{point.raw.detail.code}</span>
+                  ) : null}
+                </DetailItem>
+              )}
 
-            <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase">
-                {point.pointType === "WARE_HOUSE" ? "Thủ kho / Liên hệ" : "Đầu mối liên hệ"}
-              </span>
-              <div className="mt-1.5 flex items-center justify-between">
-                <span className="text-sm font-medium text-slate-700">Số điện thoại:</span>
-                {point.phone !== "-" ? (
-                  <a
-                    href={`tel:${point.phone}`}
-                    className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-cyan-700 hover:underline"
+              <DetailItem
+                label={
+                  point.pointType === "WARE_HOUSE"
+                    ? "Tên kho cứu trợ"
+                    : point.pointType === "SAFE_ZONE"
+                      ? "Tên điểm an toàn"
+                      : "Tên điểm / Hiểm họa"
+                }
+                value={point.name}
+              />
+
+              <DetailItem label="Địa chỉ" value={point.address} span={2} />
+
+              <DetailItem label="Tọa độ" span={2}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>
+                    {point.raw.latitude.toFixed(5)}, {point.raw.longitude.toFixed(5)}
+                  </span>
+                  <Button
+                    variant="unstyled"
+                    type="button"
+                    onClick={() => setMapViewOpen(true)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-cyan-700 hover:underline"
                   >
-                    <FaPhoneAlt size={11} />
-                    <span>{point.phone}</span>
+                    <FaMapMarkedAlt size={11} />
+                    <span>Xem trên bản đồ</span>
+                  </Button>
+                  <a
+                    href={`https://www.google.com/maps?q=${point.raw.latitude},${point.raw.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-cyan-700 hover:underline"
+                  >
+                    <span>Google Maps</span>
+                    <FaExternalLinkAlt size={10} />
                   </a>
-                ) : (
-                  <span className="text-xs text-slate-400">Không có</span>
-                )}
-              </div>
-            </div>
-          </div>
+                </div>
+              </DetailItem>
 
-          {/* Specific detail for each point type */}
-          {point.raw.pointType === "SAFE_ZONE" && (
-            <div className="rounded-lg border border-slate-200 p-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase">
-                Thông tin điểm an toàn
-              </span>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <span className="text-slate-400">Phân loại:</span>{" "}
-                  <span className="font-semibold text-slate-800">
-                    {safePointTypeLabel[point.raw.detail.safePointType]}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Trạng thái:</span>{" "}
-                  <span className="font-semibold text-slate-800">
-                    {point.raw.detail.isActive ? "Hoạt động" : "Tạm dừng"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
+            <DetailItem
+              label={
+                point.pointType === "WARE_HOUSE"
+                  ? "Số điện thoại thủ kho"
+                  : "Số điện thoại liên hệ"
+              }
+              emptyText="Không có"
+            >
+              {point.phone && point.phone !== "-" ? (
+                <a
+                  href={`tel:${point.phone}`}
+                  className="text-cyan-700 hover:underline"
+                >
+                  {point.phone}
+                </a>
+              ) : null}
+            </DetailItem>
+
+            {point.raw.pointType === "SAFE_ZONE" && (
+              <>
+                <DetailItem
+                  label="Phân loại điểm an toàn"
+                  value={safePointTypeLabel[point.raw.detail.safePointType]}
+                />
+                <DetailItem
+                  label="Trạng thái hoạt động"
+                  value={point.raw.detail.isActive ? "Hoạt động" : "Tạm dừng"}
+                />
+              </>
+            )}
+
+            {point.raw.pointType === "HAZARD" && (
+              <DetailItem
+                label="Mô tả tình hình hiểm họa"
+                value={point.raw.detail.description}
+                emptyText="Chưa có mô tả chi tiết."
+                span={2}
+              />
+            )}
+
+            <DetailItem
+              label="Thời gian tạo"
+              value={
+                point.raw.createdAt
+                  ? formatDateTime(point.raw.createdAt)
+                  : undefined
+              }
+            />
+          </DetailList>
 
           {point.raw.pointType === "WARE_HOUSE" && (
             <WarehouseInventorySection
@@ -222,62 +224,77 @@ export default function StrategicPointDetailModal({
             />
           )}
 
-          {point.raw.pointType === "HAZARD" && (
-            <div className="space-y-3">
-              <div className="rounded-lg border border-slate-200 p-3">
-                <span className="text-xs font-semibold text-slate-400 uppercase">
-                  Mô tả tình hình hiểm họa
+          {point.raw.pointType === "HAZARD" &&
+            point.raw.detail.imageUrls &&
+            point.raw.detail.imageUrls.length > 0 && (
+              <div className="border-t border-slate-100 pt-4">
+                <span className="text-xs text-slate-500">
+                  Hình ảnh hiện trường
                 </span>
-                <p className="mt-1 text-sm text-slate-700">
-                  {point.raw.detail.description || "Chưa có mô tả chi tiết."}
-                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {point.raw.detail.imageUrls.map((url, i) => (
+                    <AppImage
+                      key={i}
+                      src={url}
+                      alt="Hiện trường"
+                      variant="photo"
+                      size="custom"
+                      className="h-24 w-full rounded-lg"
+                    />
+                  ))}
+                </div>
               </div>
+            )}
 
-              {point.raw.detail.imageUrls &&
-                point.raw.detail.imageUrls.length > 0 && (
-                  <div>
-                    <span className="text-xs font-semibold text-slate-400 uppercase">
-                      Hình ảnh hiện trường
-                    </span>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      {point.raw.detail.imageUrls.map((url, i) => (
-                        <img
-                          key={i}
-                          src={url}
-                          alt="Hiện trường"
-                          className="h-24 w-full rounded-lg object-cover border border-slate-200"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400">
-            <span>Thời gian tạo: {point.raw.createdAt || "N/A"}</span>
-            <div className="flex items-center gap-2">
-              {point.raw.pointType !== "SOS" && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<FaEdit size={12} />}
-                  onClick={handleEdit}
-                >
-                  Chỉnh sửa
-                </Button>
-              )}
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+            {point.raw.pointType !== "SOS" && (
               <Button
-                variant="outline"
+                variant="primary"
                 size="sm"
-                onClick={onClose}
+                icon={<FaEdit size={12} />}
+                onClick={handleEdit}
               >
-                Đóng
+                Chỉnh sửa
               </Button>
-            </div>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+            >
+              Đóng
+            </Button>
           </div>
-        </div>
+          </div>
+        )}
+      </Modal>
+
+      {point && (
+        <MapPickerModal
+          open={mapViewOpen}
+          onClose={() => setMapViewOpen(false)}
+          mode="view"
+          title={`Vị trí: ${point.name}`}
+          zoneName={point.address}
+          viewMarkers={[
+            {
+              id: point.id,
+              latitude: point.raw.latitude,
+              longitude: point.raw.longitude,
+              title: point.name,
+              subtitle: point.subTypeLabel || pointTypeLabel[point.pointType],
+              pointType: point.pointType,
+              subType:
+                point.raw.pointType === "SAFE_ZONE"
+                  ? point.raw.detail.safePointType
+                  : undefined,
+              address: point.address,
+              phone: point.phone,
+              status: point.status,
+            },
+          ]}
+        />
       )}
-    </Modal>
+    </>
   );
 }

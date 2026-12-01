@@ -97,7 +97,7 @@ export function FormField(props: FormFieldProps) {
       : "border-slate-300 focus:border-secondary focus:ring-secondary/30";
 
   const widthClass = hasUtility(className, "w-") ? "" : "w-full";
-  const baseControlClass = `${widthClass} ${heightClass} ${roundedClass} border ${bgClass} ${padLeftClass} ${padRightClass} ${padYClass} ${textClass} outline-none transition-colors placeholder:text-slate-400 focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-text-muted ${borderClass} ${className}`.replace(/\s+/g, " ").trim();
+  const baseControlClass = `${widthClass} ${heightClass} ${roundedClass} border ${bgClass} ${padLeftClass} ${padRightClass} ${padYClass} ${textClass} outline-none transition-colors placeholder:text-slate-400 focus:ring-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100/80 disabled:text-slate-600 ${borderClass} ${className}`.replace(/\s+/g, " ").trim();
 
   const ariaProps = {
     id: inputId,
@@ -168,10 +168,14 @@ export function FormField(props: FormFieldProps) {
     control = <input className={baseControlClass} {...ariaProps} {...inputProps} />;
   }
 
+  const hasCustomLabelColor = /(?:^|\s)text-(?!xs\b|sm\b|base\b|lg\b|xl\b|\d)/.test(labelClassName);
+  const hasCustomLabelSize = /(?:^|\s)text-(?:xs|sm|base|lg|xl|\[)/.test(labelClassName);
+  const labelDefaultClass = `${hasCustomLabelSize ? "" : "text-sm"} font-medium ${hasCustomLabelColor ? "" : "text-text"}`.replace(/\s+/g, " ").trim();
+
   const body = (
     <>
       {label ? (
-        <span className={`text-sm font-medium text-text ${labelClassName}`.trim()}>
+        <span className={`${labelDefaultClass} ${labelClassName}`.trim()}>
           {label}
         </span>
       ) : null}

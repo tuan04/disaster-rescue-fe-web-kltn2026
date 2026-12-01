@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import { FaBell, FaSignOutAlt, FaUser, FaUserCircle } from "react-icons/fa";
+import { useDispatch, useSelector } from "react-redux";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FaBell, FaSignOutAlt, FaUserCircle } from "react-icons/fa";
 import { FiSidebar } from "react-icons/fi";
+import AccountProfileModal from "@/components/admin/AccountProfileModal";
+import AppImage from "../common/AppImage";
 import Button from "../common/Button";
 import Popover from "../common/Popover";
 import { logoutApi } from "@/services/auth";
+import { getMyProfile } from "@/services/user";
 import { logout } from "@/store/authSlice";
-import type { AppDispatch } from "@/store/store";
+import type { AppDispatch, RootState } from "@/store/store";
 
 type HeaderProps = {
   collapsed: boolean;
@@ -16,8 +20,29 @@ type HeaderProps = {
 
 export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
   const [accountOpen, setAccountOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
+  const queryClient = useQueryClient();
+
+  const { isAuthenticated, user: authUser } = useSelector(
+    (state: RootState) => state.auth
+  );
+
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    refetch: refetchProfile,
+  } = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: getMyProfile,
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const displayName =
+    profile?.fullName?.trim() || authUser?.fullName?.trim() || "Tài khoản";
 
   const handleLogout = async () => {
     try {
@@ -25,6 +50,7 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
     } catch (error) {
       console.error("Lỗi khi đăng xuất:", error);
     } finally {
+      queryClient.removeQueries({ queryKey: ["my-profile"] });
       dispatch(logout());
       setAccountOpen(false);
       navigate("/", { replace: true });
@@ -35,7 +61,10 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
     {
       label: "Tài khoản",
       icon: <FaUserCircle />,
-      onClick: () => setAccountOpen(false),
+      onClick: () => {
+        setAccountOpen(false);
+        setProfileModalOpen(true);
+      },
     },
     {
       label: "Thông báo",
@@ -50,48 +79,69 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
   ];
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-surface px-6">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={onToggleSidebar}
-        className="text-primary hover:bg-slate-100"
-        aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-      >
-        <FiSidebar size={18} />
-      </Button>
+    <>
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-surface px-6">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onToggleSidebar}
+          className="text-primary hover:bg-slate-100"
+          aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+        >
+          <FiSidebar size={18} />
+        </Button>
 
-      <Popover
-        open={accountOpen}
-        onClose={() => setAccountOpen(false)}
-        className="w-64 p-2"
-        trigger={
-          <Button
-            variant="ghost"
-            className="gap-3 text-primary hover:bg-slate-100"
-            onClick={() => setAccountOpen((value) => !value)}
-          >
-            <FaUser size={18} />
-            <span className="hidden text-sm font-medium text-text sm:inline">Administrator</span>
-          </Button>
-        }
-      >
-        <div className="flex flex-col py-1">
-          {accountItems.map((item) => (
+        <Popover
+          open={accountOpen}
+          onClose={() => setAccountOpen(false)}
+          className="w-64 p-2"
+          trigger={
             <Button
-              key={item.label}
-              type="button"
               variant="ghost"
-              className="w-full justify-start gap-3 px-3 text-left text-sm font-medium text-text hover:bg-slate-100"
-              onClick={item.onClick}
+              className="gap-2.5 px-2 text-primary hover:bg-slate-100"
+              onClick={() => setAccountOpen((value) => !value)}
             >
-              <span className="text-primary">{item.icon}</span>
-              {item.label}
+              <AppImage
+                src={profile?.avatarUrl}
+                alt={displayName}
+                name={displayName}
+                variant="avatar"
+                size="sm"
+              />
+              <span className="hidden max-w-[180px] truncate text-sm font-medium text-text sm:inline">
+                {displayName}
+              </span>
             </Button>
-          ))}
-        </div>
-      </Popover>
-    </header>
+          }
+        >
+          <div className="flex flex-col py-1">
+            {accountItems.map((item) => (
+              <Button
+                key={item.label}
+                type="button"
+                variant="ghost"
+                className="w-full justify-start gap-3 px-3 text-left text-sm font-medium text-text hover:bg-slate-100"
+                onClick={item.onClick}
+              >
+                <span className="text-primary">{item.icon}</span>
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        </Popover>
+      </header>
+
+      <AccountProfileModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        profile={profile}
+        fallbackName={authUser?.fullName}
+        fallbackPhone={authUser?.phone}
+        isLoading={isProfileLoading}
+        isError={isProfileError}
+        onRetry={() => refetchProfile()}
+      />
+    </>
   );
 }

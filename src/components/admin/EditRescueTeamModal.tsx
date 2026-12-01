@@ -92,10 +92,16 @@ export default function EditRescueTeamModal({
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-          Mã đội cứu hộ: <span className="font-mono font-semibold select-all">{team?.code || "Chưa có mã"}</span>
-        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField
+            label="Mã đội cứu hộ"
+            labelClassName="text-xs font-semibold text-slate-700"
+            fieldSize="sm"
+            type="text"
+            value={team?.code || "Chưa có mã"}
+            disabled
+          />
+
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Tên đội cứu hộ <span className="text-danger">*</span>
@@ -108,7 +114,6 @@ export default function EditRescueTeamModal({
               className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary"
             />
           </div>
-
         </div>
 
         {/* Vehicles */}

@@ -2,7 +2,7 @@ name: Build and deploy Web Admin
 
 on:
   push:
-    branches: [feature/deploy]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

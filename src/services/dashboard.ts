@@ -63,7 +63,7 @@ function readCount(value: unknown): number {
   return value;
 }
 
-async function getRescueCount(metric: "waiting" | "processing", signal?: AbortSignal): Promise<number> {
+async function getRescueCount(metric: "waiting" | "processing" | "completed", signal?: AbortSignal): Promise<number> {
   const response = await get<ApiResponse<CountResponse>>(
     `/v1/sos-requests/statistics/${metric}`,
     { signal },
@@ -72,6 +72,7 @@ async function getRescueCount(metric: "waiting" | "processing", signal?: AbortSi
   return readCount(response.data?.count);
 }
 
+export const getCompletedTodayRescueCount = (signal?: AbortSignal) => getRescueCount("completed", signal);
 export const getWaitingRescueCount = (signal?: AbortSignal) => getRescueCount("waiting", signal);
 export const getProcessingRescueCount = (signal?: AbortSignal) => getRescueCount("processing", signal);
 

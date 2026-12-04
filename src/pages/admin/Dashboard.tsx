@@ -8,7 +8,7 @@ import PageTitle from "@/components/ui/common/PageTitle";
 import Section from "@/components/ui/common/Section";
 import Tag from "@/components/ui/common/Tag";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { getWaitingRescueCount, getProcessingRescueCount, getReadyTeamCount, getRescueStatistics, type StatisticsPeriod } from "@/services/dashboard";
+import { getCompletedTodayRescueCount, getWaitingRescueCount, getProcessingRescueCount, getReadyTeamCount, getRescueStatistics, type StatisticsPeriod } from "@/services/dashboard";
 import FormField from "@/components/ui/common/FormField";
 
 type Period = "day" | "week" | "month" | "year";
@@ -121,6 +121,7 @@ export default function Dashboard() {
       { queryKey: ["dashboard", "waiting"], queryFn: ({ signal }: { signal: AbortSignal }) => getWaitingRescueCount(signal) },
       { queryKey: ["dashboard", "processing"], queryFn: ({ signal }: { signal: AbortSignal }) => getProcessingRescueCount(signal) },
       { queryKey: ["rescue-teams", "dashboard-ready-count"], queryFn: ({ signal }: { signal: AbortSignal }) => getReadyTeamCount(signal) },
+      { queryKey: ["dashboard", "completed-today"], queryFn: ({ signal }: { signal: AbortSignal }) => getCompletedTodayRescueCount(signal), refetchInterval: 30_000 },
     ].map(query => ({ ...query, staleTime: 30_000, retry: false })),
   });
 
@@ -128,7 +129,7 @@ export default function Dashboard() {
     { label: "Chờ tiếp nhận", value: countQueries[0].data, icon: FiClipboard },
     { label: "Đang xử lý", value: countQueries[1].data, icon: FiActivity },
     { label: "Đội sẵn sàng", value: countQueries[2].data, icon: FiUsers },
-    { label: "Ca hôm nay đã hoàn thành", value: 3, icon: FiCheckCircle },
+    { label: "Ca hôm nay đã hoàn thành", value: countQueries[3].data, icon: FiCheckCircle },
   ];
   return <div className="-m-4 min-h-full space-y-6 bg-[#f3f7fb] p-4 text-slate-900 md:-m-6 md:p-6">
     <PageTitle
@@ -138,7 +139,7 @@ export default function Dashboard() {
         <Button variant="primary" className="bg-teal-700 hover:bg-teal-800" disabled={countQueries.some(query => query.isFetching)} onClick={() => { countQueries.forEach(query => { void query.refetch(); }); }}>Làm mới số liệu</Button>
       }
     />
-    <p className="text-xs text-slate-500">Ba ô đầu, yêu cầu cần xử lý và nhiệm vụ đang thực hiện lấy dữ liệu thực tế. Biểu đồ lấy số liệu từ API. Bản đồ lấy vị trí thực tế từ API; ô hoàn thành vẫn dùng dữ liệu minh họa.</p>
+    <p className="text-xs text-slate-500">Số liệu lấy trực tiếp từ hệ thống. Ca hoàn thành hôm nay được tính theo thời điểm hoàn thành, từ 00:00 theo giờ Việt Nam.</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat, index) => {
         const query = countQueries[index];

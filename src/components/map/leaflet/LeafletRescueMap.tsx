@@ -231,7 +231,7 @@ const PointMarkerItem = memo(function PointMarkerItem({
       <Popup minWidth={360} maxWidth={500}>
         <PointDetail
           className="w-96"
-          point={pointDetail}
+          point={pointDetail ?? null}
           loading={loading && !pointDetail}
           error={error}
         />

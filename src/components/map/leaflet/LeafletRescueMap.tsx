@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import { FaAmbulance, FaPhoneAlt } from "react-icons/fa";
 import { Circle, MapContainer, Marker, Popup, useMap } from "react-leaflet";
@@ -35,13 +35,20 @@ const clusterColors: Record<PointType, string> = {
   WARE_HOUSE: "var(--secondary)",
 };
 
+const sosIconCache = new Map<string, L.DivIcon>();
+
 const createSosIcon = (point: SosMapPointRes) => {
   // API snapshots can contain SOS points whose rescue details are still missing.
   const status = typeof point.status === "string" ? point.status.toUpperCase() : "";
   const priority = typeof point.priority === "string" ? point.priority.toUpperCase() : "";
+  const cacheKey = `${status}_${priority}`;
+  const cached = sosIconCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
 
-  if (status === "COMPLETED") {
-    return L.divIcon({
+  if (status === "COMPLETED" || status === "SAFE") {
+    const completedIcon = L.divIcon({
       html: `
         <div class="relative flex h-8 w-8 items-center justify-center">
           <div class="relative flex h-6 w-6 items-center justify-center rounded-full border-[3px] border-white bg-success text-white shadow-lg">
@@ -54,6 +61,8 @@ const createSosIcon = (point: SosMapPointRes) => {
       iconAnchor: [16, 16],
       popupAnchor: [0, -16],
     });
+    sosIconCache.set(cacheKey, completedIcon);
+    return completedIcon;
   }
 
   const color = priority === "HIGH"
@@ -66,7 +75,7 @@ const createSosIcon = (point: SosMapPointRes) => {
       ? `<span class="absolute h-10 w-10 rounded-full border-[3px] opacity-70 animate-ping" style="border-color:${color};"></span>`
       : "";
 
-  return L.divIcon({
+  const sosIcon = L.divIcon({
     html: `
       <div class="relative flex h-10 w-10 items-center justify-center">
         ${pingElement}
@@ -78,6 +87,8 @@ const createSosIcon = (point: SosMapPointRes) => {
     iconAnchor: [24, 24],
     popupAnchor: [0, -22],
   });
+  sosIconCache.set(cacheKey, sosIcon);
+  return sosIcon;
 };
 
 const userLocationIcon = L.divIcon({
@@ -180,6 +191,55 @@ const createClusterIcon =
       iconAnchor: [21, 21],
     });
 
+const clusterIconFunctions: Record<
+  PointType,
+  (cluster: { getChildCount: () => number }) => L.DivIcon
+> = {
+  SOS: createClusterIcon(clusterColors.SOS),
+  HAZARD: createClusterIcon(clusterColors.HAZARD),
+  SAFE_ZONE: createClusterIcon(clusterColors.SAFE_ZONE),
+  WARE_HOUSE: createClusterIcon(clusterColors.WARE_HOUSE),
+};
+
+const PointMarkerItem = memo(function PointMarkerItem({
+  point,
+  pointDetail,
+  loading,
+  error,
+  onSelect,
+}: {
+  point: RescueMapProps["points"][number];
+  pointDetail: RescueMapProps["selectedPointDetail"];
+  loading: boolean;
+  error: Error | null;
+  onSelect: (id: string) => void;
+}) {
+  const position = useMemo<[number, number]>(
+    () => [point.latitude, point.longitude],
+    [point.latitude, point.longitude],
+  );
+  const icon = useMemo(() => createCustomIcon(point), [point]);
+  const eventHandlers = useMemo(
+    () => ({
+      click: () => onSelect(point.id),
+    }),
+    [onSelect, point.id],
+  );
+
+  return (
+    <Marker position={position} icon={icon} eventHandlers={eventHandlers}>
+      <Popup minWidth={360} maxWidth={500}>
+        <PointDetail
+          className="w-96"
+          point={pointDetail}
+          loading={loading && !pointDetail}
+          error={error}
+        />
+      </Popup>
+    </Marker>
+  );
+});
+
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 
 const createTeamIcon = (teamName?: string | null, selected = false, candidate = false) =>
@@ -221,30 +281,23 @@ export default function LeafletRescueMap({
   dispatchOverlay,
   focusPosition,
 }: RescueMapProps) {
-  const renderPointMarker = (point: RescueMapProps["points"][number]) => {
-    const pointDetail =
-      selectedPointDetail?.id === point.id ? selectedPointDetail : null;
+  const onPointDetailRequestRef = useRef(onPointDetailRequest);
+  useEffect(() => {
+    onPointDetailRequestRef.current = onPointDetailRequest;
+  }, [onPointDetailRequest]);
 
-    return (
-      <Marker
-        key={point.id}
-        position={[point.latitude, point.longitude]}
-        icon={createCustomIcon(point)}
-        eventHandlers={{
-          click: () => onPointDetailRequest?.(point.id),
-        }}
-      >
-        <Popup minWidth={360} maxWidth={500}>
-          <PointDetail
-            className="w-96"
-            point={pointDetail}
-            loading={detailLoading && !pointDetail}
-            error={detailError}
-          />
-        </Popup>
-      </Marker>
-    );
-  };
+  const handleSelectPoint = useCallback((id: string) => {
+    onPointDetailRequestRef.current?.(id);
+  }, []);
+
+  const pointsByType = useMemo(
+    () =>
+      clusteredPointTypes.map((pointType) => ({
+        pointType,
+        typedPoints: points.filter((point) => point.pointType === pointType),
+      })),
+    [points],
+  );
 
   return (
     <MapContainer
@@ -337,11 +390,7 @@ export default function LeafletRescueMap({
         );
       })}
 
-      {clusteredPointTypes.map((pointType) => {
-        const typedPoints = points.filter(
-          (point) => point.pointType === pointType,
-        );
-
+      {pointsByType.map(({ pointType, typedPoints }) => {
         if (typedPoints.length === 0) {
           return null;
         }
@@ -350,9 +399,21 @@ export default function LeafletRescueMap({
           <MarkerClusterGroup
             key={pointType}
             chunkedLoading
-            iconCreateFunction={createClusterIcon(clusterColors[pointType])}
+            iconCreateFunction={clusterIconFunctions[pointType]}
           >
-            {typedPoints.map(renderPointMarker)}
+            {typedPoints.map((point) => {
+              const isSelected = selectedPointDetail?.id === point.id;
+              return (
+                <PointMarkerItem
+                  key={point.id}
+                  point={point}
+                  pointDetail={isSelected ? selectedPointDetail : null}
+                  loading={isSelected && detailLoading}
+                  error={isSelected ? detailError : null}
+                  onSelect={handleSelectPoint}
+                />
+              );
+            })}
           </MarkerClusterGroup>
         );
       })}

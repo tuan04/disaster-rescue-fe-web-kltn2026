@@ -115,17 +115,61 @@ export const upgradeToRescuerAccept = async (id: string): Promise<boolean> => {
   return response.data;
 };
 
+const buildAdminUserFormData = (
+  request: AdminUserRequest,
+  avatarFile: File
+): FormData => {
+  const formData = new FormData();
+  formData.append(
+    "data",
+    new Blob([JSON.stringify(request)], { type: "application/json" })
+  );
+  formData.append("avatar", avatarFile);
+  return formData;
+};
+
 export const createUserByAdmin = async (
-  request: AdminUserRequest
+  request: AdminUserRequest,
+  avatarFile?: File | null
 ): Promise<AdminUserResponse> => {
+  if (avatarFile) {
+    const response = await post<ApiResponse<AdminUserResponse>>(
+      "/v1/users",
+      buildAdminUserFormData(request, avatarFile),
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+    return response.data;
+  }
+
   const response = await post<ApiResponse<AdminUserResponse>>("/v1/users", request);
   return response.data;
 };
 
 export const updateUserByAdmin = async (
   userId: string,
-  request: AdminUserRequest
+  request: AdminUserRequest,
+  avatarFile?: File | null
 ): Promise<AdminUserResponse> => {
-  const response = await patch<ApiResponse<AdminUserResponse>>(`/v1/users/${userId}`, request);
+  if (avatarFile) {
+    const response = await patch<ApiResponse<AdminUserResponse>>(
+      `/v1/users/${userId}`,
+      buildAdminUserFormData(request, avatarFile),
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+    return response.data;
+  }
+
+  const response = await patch<ApiResponse<AdminUserResponse>>(
+    `/v1/users/${userId}`,
+    request
+  );
   return response.data;
 };

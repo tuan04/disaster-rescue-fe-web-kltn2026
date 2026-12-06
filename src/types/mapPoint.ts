@@ -6,7 +6,7 @@ export type HazardType =
   | "POWER_LINE_DOWN";
 
 export type EmergencyLevel = "LOW" | "MEDIUM" | "HIGH";
-export type RequestStatus = "PENDING" | "ACCEPTED" | "COMPLETED";
+export type RequestStatus = "PENDING" | "ACCEPTED" | "COMPLETED" | "SAFE";
 export type RequestSource = "SOCIAL" | "APP" | "SMS";
 export type HazardStatus = "ACTIVE" | "RESOLVED" | "REJECTED";
 export type SafePointType =
@@ -56,7 +56,9 @@ export interface CreateSafePointRequest {
 
 export interface CreateHazardReportRequest {
   hazardType: HazardType;
+  reporterPhone: string;
   description?: string;
+  radiusMeters?: number;
   address: string;
   latitude: number;
   longitude: number;
@@ -79,6 +81,7 @@ export interface UpdateHazardReportRequest {
   hazardType?: HazardType;
   description?: string;
   status?: HazardStatus;
+  radiusMeters?: number;
   imageUrls?: string[];
 }
 
@@ -136,6 +139,9 @@ export interface HazardDetailRes {
   description: string;
   imageUrls: string[] | null;
   status: HazardStatus;
+  radiusMeters?: number;
+  resolveVoteCount?: number;
+  hasVotedResolved?: boolean;
 }
 
 export interface SosDetailRes {

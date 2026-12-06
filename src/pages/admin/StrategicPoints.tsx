@@ -228,9 +228,25 @@ export default function StrategicPoints() {
     {
       key: "status",
       title: "Trạng thái",
-      render: (record) => (
-        <Tag tone={record.statusTone}>{record.status}</Tag>
-      ),
+      render: (record) => {
+        const resolveVotes =
+          record.raw.pointType === "HAZARD"
+            ? (record.raw.detail.resolveVoteCount ?? 0)
+            : 0;
+        const showVoteBadge =
+          record.raw.pointType === "HAZARD" &&
+          record.raw.detail.status === "ACTIVE" &&
+          resolveVotes > 0;
+
+        return (
+          <div className="flex flex-col items-start gap-1">
+            <Tag tone={record.statusTone}>{record.status}</Tag>
+            {showVoteBadge && (
+              <Tag tone="warning">{resolveVotes} báo hết nguy hiểm</Tag>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "actions",

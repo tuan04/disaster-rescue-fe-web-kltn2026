@@ -7,6 +7,7 @@ import axios, {
 import { store } from '@/store/store';
 import { login, logout } from '@/store/authSlice';
 import type { RoleEnum, UserInfoReqonse } from '@/types/auth';
+import { getDeviceId } from '@/utils/deviceId';
 
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL ?? '';
 
@@ -105,10 +106,16 @@ const refreshAccessToken = async (): Promise<string> => {
 axiosClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = store.getState().auth.accessToken;
+    const deviceId = getDeviceId();
 
-    if (token) {
+    if (token || deviceId) {
       config.headers = config.headers ?? {};
-      config.headers.Authorization = `Bearer ${token}`;
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      if (deviceId) {
+        config.headers['X-Device-Id'] = deviceId;
+      }
     }
 
     return config;

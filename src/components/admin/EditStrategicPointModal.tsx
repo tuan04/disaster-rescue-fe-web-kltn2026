@@ -81,6 +81,7 @@ export default function EditStrategicPointModal({
   // Hazard fields
   const [hazardType, setHazardType] = useState<HazardType>("FALLEN_TREE");
   const [hazardStatus, setHazardStatus] = useState<HazardStatus>("ACTIVE");
+  const [hazardRadiusMeters, setHazardRadiusMeters] = useState("");
   const [description, setDescription] = useState("");
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [newImages, setNewImages] = useState<File[]>([]);
@@ -103,6 +104,9 @@ export default function EditStrategicPointModal({
     } else if (point.pointType === "HAZARD") {
       setHazardType(point.detail.hazardType || "FALLEN_TREE");
       setHazardStatus(point.detail.status || "ACTIVE");
+      setHazardRadiusMeters(
+        point.detail.radiusMeters != null ? String(point.detail.radiusMeters) : "",
+      );
       setDescription(point.detail.description || "");
       setExistingImages(point.detail.imageUrls || []);
     }
@@ -151,11 +155,15 @@ export default function EditStrategicPointModal({
   const hazardMutation = useMutation({
     mutationFn: () => {
       if (!point) throw new Error("Không tìm thấy điểm");
+      const parsedRadius = hazardRadiusMeters.trim()
+        ? Number(hazardRadiusMeters.trim())
+        : undefined;
       return updateHazardReport(
         point.id,
         {
           hazardType,
           status: hazardStatus,
+          radiusMeters: parsedRadius,
           description: description.trim() || undefined,
           imageUrls: existingImages,
         },
@@ -212,6 +220,13 @@ export default function EditStrategicPointModal({
       }
       safePointMutation.mutate();
     } else if (point.pointType === "HAZARD") {
+      if (hazardRadiusMeters.trim()) {
+        const radiusNum = Number(hazardRadiusMeters.trim());
+        if (!Number.isInteger(radiusNum) || radiusNum < 10 || radiusNum > 1000) {
+          setFormError("Bán kính ảnh hưởng phải là số nguyên từ 10 đến 1000 mét");
+          return;
+        }
+      }
       hazardMutation.mutate();
     }
   };
@@ -475,6 +490,22 @@ export default function EditStrategicPointModal({
                     ))}
                   </FormField>
                 </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Bán kính ảnh hưởng (mét)
+                </label>
+                <FormField
+                  type="number"
+                  min={10}
+                  max={1000}
+                  step={10}
+                  value={hazardRadiusMeters}
+                  onChange={(e) => setHazardRadiusMeters(e.target.value)}
+                  placeholder="Từ 10 đến 1000m"
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                />
               </div>
 
               <div>

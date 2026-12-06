@@ -24,10 +24,13 @@ const GisBoundaryMap = lazy(() => import("@/components/admin/GisMap"));
 
 const DEFAULT_CENTER: [number, number] = [16.059432, 108.223547];
 
+const QUICK_HAZARD_RADII = [50, 100, 200, 500];
+
 export interface PickedPointResult {
   latitude: number;
   longitude: number;
   address: string;
+  radiusMeters?: number;
 }
 
 export interface MapPickerModalProps {
@@ -40,6 +43,10 @@ export interface MapPickerModalProps {
   initialPoint?: PickedPointResult | null;
   /** Loại điểm để hiển thị đúng màu/icon ghim */
   pinType?: PointType | string;
+  /** Bật thanh chọn bán kính ảnh hưởng mô phỏng khi ghim điểm nguy hiểm */
+  enableRadiusPicker?: boolean;
+  initialRadiusMeters?: number;
+  defaultRadiusMeters?: number;
   /** Callback xác nhận khi mode = "point" */
   onConfirmPoint?: (result: PickedPointResult) => void;
   /** Chế độ polygon: danh sách đỉnh ban đầu */
@@ -59,6 +66,9 @@ export default function MapPickerModal({
   title,
   initialPoint,
   pinType,
+  enableRadiusPicker = false,
+  initialRadiusMeters,
+  defaultRadiusMeters = 120,
   onConfirmPoint,
   initialPolygon,
   onConfirmPolygon,
@@ -76,6 +86,7 @@ export default function MapPickerModal({
   const [pickedLat, setPickedLat] = useState<number | null>(null);
   const [pickedLng, setPickedLng] = useState<number | null>(null);
   const [pickedAddress, setPickedAddress] = useState("");
+  const [pickedRadiusInput, setPickedRadiusInput] = useState("");
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
 
   // State cho mode="polygon"
@@ -89,6 +100,11 @@ export default function MapPickerModal({
     setShowSystemPoints(false);
 
     if (mode === "point") {
+      setPickedRadiusInput(
+        initialRadiusMeters != null && Number.isFinite(initialRadiusMeters)
+          ? String(initialRadiusMeters)
+          : "",
+      );
       if (
         initialPoint &&
         Number.isFinite(initialPoint.latitude) &&
@@ -111,7 +127,19 @@ export default function MapPickerModal({
     } else {
       setFlyToCenter(undefined);
     }
-  }, [open, mode, initialPoint, initialPolygon]);
+  }, [open, mode, initialPoint, initialPolygon, initialRadiusMeters]);
+
+  const parsedCustomRadius = useMemo(() => {
+    const trimmed = pickedRadiusInput.trim();
+    if (!trimmed) return undefined;
+    const n = Number(trimmed);
+    return Number.isInteger(n) && n >= 10 && n <= 1000 ? n : undefined;
+  }, [pickedRadiusInput]);
+
+  const effectivePreviewRadius =
+    mode === "point" && enableRadiusPicker
+      ? (parsedCustomRadius ?? defaultRadiusMeters)
+      : null;
 
   // Đóng khi nhấn Escape
   useEffect(() => {
@@ -292,6 +320,7 @@ export default function MapPickerModal({
               mode === "point" && hasPoint ? [pickedLat, pickedLng] : null
             }
             pinType={pinType}
+            previewRadiusMeters={effectivePreviewRadius}
             onMapClick={mode === "point" ? handleMapClick : undefined}
             points={mode === "polygon" ? polygonPoints : undefined}
             onChange={mode === "polygon" ? setPolygonPoints : undefined}
@@ -323,6 +352,48 @@ export default function MapPickerModal({
                   <p className="text-xs text-slate-500">
                     Tọa độ: {pickedLat.toFixed(6)}, {pickedLng.toFixed(6)}
                   </p>
+                  {enableRadiusPicker && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-slate-600">
+                        Bán kính mô phỏng:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPickedRadiusInput("")}
+                        className={`rounded border px-2 py-0.5 text-xs font-medium ${
+                          pickedRadiusInput.trim() === ""
+                            ? "border-rose-500 bg-rose-50 text-rose-700"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        Mặc định ({defaultRadiusMeters}m)
+                      </button>
+                      {QUICK_HAZARD_RADII.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setPickedRadiusInput(String(r))}
+                          className={`rounded border px-2 py-0.5 text-xs font-medium ${
+                            Number(pickedRadiusInput) === r
+                              ? "border-rose-500 bg-rose-50 text-rose-700"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          {r}m
+                        </button>
+                      ))}
+                      <input
+                        type="number"
+                        min={10}
+                        max={1000}
+                        step={10}
+                        value={pickedRadiusInput}
+                        onChange={(e) => setPickedRadiusInput(e.target.value)}
+                        placeholder="Khác (m)"
+                        className="h-6 w-24 rounded border border-slate-300 px-2 text-xs text-slate-700 outline-none focus:border-cyan-600"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -397,6 +468,7 @@ export default function MapPickerModal({
                   address:
                     pickedAddress ||
                     `${pickedLat.toFixed(6)}, ${pickedLng.toFixed(6)}`,
+                  ...(enableRadiusPicker ? { radiusMeters: parsedCustomRadius } : {}),
                 });
                 onClose();
               }}

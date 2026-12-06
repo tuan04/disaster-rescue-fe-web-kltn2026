@@ -52,6 +52,23 @@ export const updateMyProfile = async (
   return response.data;
 };
 
+export const uploadUserAvatar = async (
+  file: File,
+  userId?: string
+): Promise<string> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (userId) {
+    formData.append("userId", userId);
+  }
+  const response = await post<ApiResponse<string>>("/v1/users/avatar", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data;
+};
+
 export const getUserNames = async (): Promise<UserIDAndNameResponse[]> => {
   const response = await get<ApiResponse<UserIDAndNameResponse[]>>("/v1/users/names");
   return response.data;

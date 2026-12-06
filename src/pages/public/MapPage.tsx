@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FaClock, FaFilter, FaShieldAlt, FaSignInAlt } from "react-icons/fa";
 import { FaLocationCrosshairs } from "react-icons/fa6";
@@ -169,6 +169,17 @@ export default function MapPage() {
   const [searchedPosition, setSearchedPosition] = useState<[number, number] | null>(
     null,
   );
+  const dispatchOverlayLockedRef = useRef(Boolean(dispatchOverlay?.locked));
+  useEffect(() => {
+    dispatchOverlayLockedRef.current = Boolean(dispatchOverlay?.locked);
+  }, [dispatchOverlay?.locked]);
+
+  const handlePointDetailRequest = useCallback((id: string) => {
+    if (!dispatchOverlayLockedRef.current) {
+      setSelectedPointId(id);
+    }
+  }, []);
+
   const navigate = useNavigate();
 
   const { data } = useQuery<MapPointRes[]>({
@@ -491,7 +502,7 @@ export default function MapPage() {
         zoom={13}
         focusPosition={focusPosition}
         userLocation={userLocation}
-        onPointDetailRequest={id => { if (!dispatchOverlay?.locked) setSelectedPointId(id); }}
+        onPointDetailRequest={handlePointDetailRequest}
         selectedPointDetail={detailQuery.data ?? null}
         detailLoading={detailQuery.isLoading}
         detailError={detailQuery.error}

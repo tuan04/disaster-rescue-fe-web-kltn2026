@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Circle,
   MapContainer,
   Polygon,
   Polyline,
@@ -198,6 +199,8 @@ export interface GisBoundaryMapProps {
   pinPosition?: [number, number] | null;
   /** Loại điểm của ghim đơn lẻ (để render màu và icon phù hợp) */
   pinType?: PointType | string;
+  /** Bán kính mô phỏng quanh điểm ghim đơn lẻ (mét) */
+  previewRadiusMeters?: number | null;
   /** Tọa độ để flyTo tới khi tìm kiếm hoặc thay đổi vị trí */
   flyToCenter?: [number, number];
   /** Hiển thị badge tọa độ ở góc dưới bản đồ */
@@ -234,6 +237,7 @@ export default function GisBoundaryMap({
   onMapClick,
   pinPosition,
   pinType,
+  previewRadiusMeters,
   flyToCenter,
   showCoordinateBadge = false,
   hintText,
@@ -487,10 +491,26 @@ export default function GisBoundaryMap({
 
             {/* Marker điểm ghim đơn lẻ (chế độ chọn điểm / xem 1 điểm) */}
             {pinPosition && (
-              <Marker
-                position={pinPosition}
-                icon={getStrategicMarkerIcon(pinType)}
-              />
+              <>
+                {previewRadiusMeters && previewRadiusMeters > 0 && (
+                  <Circle
+                    center={pinPosition}
+                    radius={previewRadiusMeters}
+                    pathOptions={{
+                      color: "#e11d48",
+                      fillColor: "#f43f5e",
+                      fillOpacity: 0.16,
+                      weight: 2,
+                      dashArray: "5 5",
+                    }}
+                    interactive={false}
+                  />
+                )}
+                <Marker
+                  position={pinPosition}
+                  icon={getStrategicMarkerIcon(pinType)}
+                />
+              </>
             )}
 
             {/* Hiển thị danh sách Marker điểm chiến lược */}

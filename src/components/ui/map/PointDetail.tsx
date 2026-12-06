@@ -7,9 +7,14 @@ import {
 } from "@/contants/mapPointLables";
 import type { EmergencyLevel, MapPointDetailRes } from "@/types/mapPoint";
 import { formatDateTime } from "@/utils/date";
-import type { ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import { useSelector } from "react-redux";
 import AppImage from "@/components/ui/common/AppImage";
+import Button from "@/components/ui/common/Button";
 import Tag, { type TagTone } from "@/components/ui/common/Tag";
+import { resolveHazardReport, voteHazardResolved } from "@/services/dispatch";
+import type { RootState } from "@/store/store";
 
 interface PointDetailProps {
   point: MapPointDetailRes | null;
@@ -33,6 +38,78 @@ export default function PointDetail({
   error = null,
   className = "",
 }: PointDetailProps) {
+  const queryClient = useQueryClient();
+  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const canManageHazard =
+    isAuthenticated && (user?.role === "ADMIN" || user?.role === "COORDINATOR");
+  const [voteFeedback, setVoteFeedback] = useState<{
+    text: string;
+    isError?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    setVoteFeedback(null);
+  }, [point?.id]);
+
+  const voteMutation = useMutation({
+    mutationFn: (hazardId: string) => voteHazardResolved(hazardId),
+    onSuccess: (updatedHazard, hazardId) => {
+      queryClient.setQueryData<MapPointDetailRes>(
+        ["mapPointDetail", hazardId],
+        (prev) => {
+          if (!prev || prev.pointType !== "HAZARD") return prev;
+          return {
+            ...prev,
+            detail: {
+              ...prev.detail,
+              ...updatedHazard,
+              hasVotedResolved: true,
+            },
+          };
+        },
+      );
+      void queryClient.invalidateQueries({ queryKey: ["mapPointDetail", hazardId] });
+      void queryClient.invalidateQueries({ queryKey: ["strategic-points"] });
+      setVoteFeedback({ text: "Đã ghi nhận! Điều phối viên sẽ sớm xác minh." });
+    },
+    onError: (err) => {
+      setVoteFeedback({
+        text: err instanceof Error ? err.message : "Không thể gửi xác nhận. Vui lòng thử lại.",
+        isError: true,
+      });
+    },
+  });
+
+  const resolveMutation = useMutation({
+    mutationFn: (hazardId: string) => resolveHazardReport(hazardId),
+    onSuccess: (updatedHazard, hazardId) => {
+      queryClient.setQueryData<MapPointDetailRes>(
+        ["mapPointDetail", hazardId],
+        (prev) => {
+          if (!prev || prev.pointType !== "HAZARD") return prev;
+          return {
+            ...prev,
+            detail: {
+              ...prev.detail,
+              ...updatedHazard,
+            },
+          };
+        },
+      );
+      void queryClient.invalidateQueries({ queryKey: ["mapPoints"] });
+      void queryClient.invalidateQueries({ queryKey: ["mapPointDetail", hazardId] });
+      void queryClient.invalidateQueries({ queryKey: ["strategic-points"] });
+      setVoteFeedback({ text: "Đã đánh dấu điểm nguy hiểm được khắc phục." });
+    },
+    onError: (err: any) => {
+      const msg =
+        err?.response?.data?.message ||
+        (err instanceof Error ? err.message : null) ||
+        "Không thể cập nhật trạng thái điểm nguy hiểm.";
+      setVoteFeedback({ text: msg, isError: true });
+    },
+  });
+
   const renderDetail = () => {
     if (loading) {
       return (
@@ -93,6 +170,18 @@ export default function PointDetail({
               label="Ngày đăng"
               value={formatDateTime(point.createdAt)}
             />
+            <DetailRow
+              label="Bán kính ảnh hưởng"
+              value={
+                point.detail.radiusMeters != null
+                  ? `${point.detail.radiusMeters} m`
+                  : undefined
+              }
+            />
+            <DetailRow
+              label="Báo hết nguy hiểm"
+              value={`${point.detail.resolveVoteCount ?? 0} lượt từ cộng đồng`}
+            />
 
             {point.detail.imageUrls && point.detail.imageUrls.length > 0 && (
               <div className="space-y-1">
@@ -109,6 +198,60 @@ export default function PointDetail({
                     />
                   ))}
                 </div>
+              </div>
+            )}
+
+            {point.detail.status === "ACTIVE" && (
+              <div className="mt-2.5 border-t border-slate-100 pt-2">
+                {canManageHazard ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    className="w-full text-xs"
+                    disabled={resolveMutation.isPending}
+                    onClick={() => {
+                      if (!window.confirm("Xác nhận điểm nguy hiểm này đã được khắc phục?")) {
+                        return;
+                      }
+                      setVoteFeedback(null);
+                      resolveMutation.mutate(point.id);
+                    }}
+                  >
+                    {resolveMutation.isPending
+                      ? "Đang cập nhật..."
+                      : "Đánh dấu đã khắc phục"}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={point.detail.hasVotedResolved ? "outline" : "primary"}
+                    className="w-full text-xs"
+                    disabled={
+                      Boolean(point.detail.hasVotedResolved) || voteMutation.isPending
+                    }
+                    onClick={() => {
+                      setVoteFeedback(null);
+                      voteMutation.mutate(point.id);
+                    }}
+                  >
+                    {voteMutation.isPending
+                      ? "Đang gửi xác nhận..."
+                      : point.detail.hasVotedResolved
+                        ? "Bạn đã báo hết nguy hiểm"
+                        : "Báo đã hết nguy hiểm"}
+                  </Button>
+                )}
+                {voteFeedback && (
+                  <p
+                    className={`mt-1 text-[11px] font-medium ${
+                      voteFeedback.isError ? "text-rose-600" : "text-emerald-700"
+                    }`}
+                  >
+                    {voteFeedback.text}
+                  </p>
+                )}
               </div>
             )}
           </div>

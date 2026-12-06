@@ -73,6 +73,24 @@ export const getMapPointDetail = async (
   return response.data;
 };
 
+export const voteHazardResolved = async (
+  id: string,
+): Promise<HazardDetailRes> => {
+  const response = await post<ApiResponse<HazardDetailRes>>(
+    `/v1/map-points/hazard-reports/${id}/resolve-votes`,
+  );
+  return response.data;
+};
+
+export const resolveHazardReport = async (
+  id: string,
+): Promise<HazardDetailRes> => {
+  const response = await patch<ApiResponse<HazardDetailRes>>(
+    `/v1/map-points/hazard-reports/${id}/resolve`,
+  );
+  return response.data;
+};
+
 export const getStrategicPoints = async (
   filter: StrategicPointsFilterRequest = {},
   page = 0,
@@ -134,7 +152,9 @@ export const createHazardReport = async (
 ): Promise<MapPointDetailRes> => {
   const formData = new FormData();
   formData.append("hazardType", data.hazardType);
+  formData.append("reporterPhone", data.reporterPhone.trim());
   if (data.description) formData.append("description", data.description);
+  if (data.radiusMeters !== undefined) formData.append("radiusMeters", data.radiusMeters.toString());
   formData.append("address", data.address);
   formData.append("latitude", data.latitude.toString());
   formData.append("longitude", data.longitude.toString());
@@ -184,6 +204,7 @@ export const updateHazardReport = async (
     if (data.hazardType) formData.append("hazardType", data.hazardType);
     if (data.description !== undefined) formData.append("description", data.description);
     if (data.status) formData.append("status", data.status);
+    if (data.radiusMeters !== undefined) formData.append("radiusMeters", data.radiusMeters.toString());
     if (data.imageUrls && data.imageUrls.length > 0) {
       data.imageUrls.forEach((url) => formData.append("imageUrls", url));
     }

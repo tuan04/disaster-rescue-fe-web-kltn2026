@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { useSelector } from "react-redux";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { RootState } from "@/store/store";
 import {
   FaCampground,
   FaExclamationTriangle,
@@ -33,6 +35,13 @@ interface CreateStrategicPointModalProps {
   fixedCategory?: PointCategory;
 }
 
+const DEFAULT_HAZARD_RADIUS_METERS: Record<HazardType, number> = {
+  FALLEN_TREE: 40,
+  POWER_LINE_DOWN: 60,
+  FLOOD_DEEP: 120,
+  LANDSLIDE: 200,
+};
+
 type PointCategory = "SAFE_ZONE" | "WARE_HOUSE" | "HAZARD";
 
 // ---------- Component ----------
@@ -42,6 +51,7 @@ export default function CreateStrategicPointModal({
   fixedCategory,
 }: CreateStrategicPointModalProps) {
   const queryClient = useQueryClient();
+  const userPhone = useSelector((state: RootState) => state.auth.user?.phone ?? "");
 
   // Steps
   const [step, setStep] = useState<1 | 2>(fixedCategory ? 2 : 1);
@@ -64,6 +74,8 @@ export default function CreateStrategicPointModal({
 
   // Hazard fields
   const [hazardType, setHazardType] = useState<HazardType>("FLOOD_DEEP");
+  const [reporterPhone, setReporterPhone] = useState(userPhone);
+  const [hazardRadiusMeters, setHazardRadiusMeters] = useState("");
   const [description, setDescription] = useState("");
   const [hazardImages, setHazardImages] = useState<File[]>([]);
 
@@ -85,14 +97,21 @@ export default function CreateStrategicPointModal({
       setWarehouseName("");
       setManagerPhone("");
       setHazardType("FLOOD_DEEP");
+      setReporterPhone(userPhone);
+      setHazardRadiusMeters("");
       setDescription("");
       setHazardImages([]);
       setFormError("");
-    } else if (fixedCategory) {
-      setStep(2);
-      setCategory(fixedCategory);
+    } else {
+      if (fixedCategory) {
+        setStep(2);
+        setCategory(fixedCategory);
+      }
+      if (userPhone) {
+        setReporterPhone((prev) => prev || userPhone);
+      }
     }
-  }, [open, fixedCategory]);
+  }, [open, fixedCategory, userPhone]);
 
   // Create mutations
   const warehouseMutation = useMutation({
@@ -128,17 +147,23 @@ export default function CreateStrategicPointModal({
   });
 
   const hazardMutation = useMutation({
-    mutationFn: () =>
-      createHazardReport(
+    mutationFn: () => {
+      const parsedRadius = hazardRadiusMeters.trim()
+        ? Number(hazardRadiusMeters.trim())
+        : undefined;
+      return createHazardReport(
         {
           hazardType,
+          reporterPhone: reporterPhone.trim(),
+          radiusMeters: parsedRadius,
           description: description || undefined,
           address,
           latitude: latitude as number,
           longitude: longitude as number,
         },
-        hazardImages.length > 0 ? hazardImages : undefined,
-      ),
+        hazardImages,
+      );
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["strategic-points"] });
       toast.success("Tạo báo cáo hiểm họa thành công!");
@@ -162,6 +187,21 @@ export default function CreateStrategicPointModal({
       if (!safeName.trim()) { setFormError("Vui lòng nhập tên điểm an toàn"); return; }
       safePointMutation.mutate();
     } else {
+      if (!/^0\d{9}$/.test(reporterPhone.trim())) {
+        setFormError("Vui lòng nhập số điện thoại liên hệ hợp lệ (10 chữ số bắt đầu bằng 0)");
+        return;
+      }
+      if (hazardRadiusMeters.trim()) {
+        const radiusNum = Number(hazardRadiusMeters.trim());
+        if (!Number.isInteger(radiusNum) || radiusNum < 10 || radiusNum > 1000) {
+          setFormError("Bán kính ảnh hưởng phải là số nguyên từ 10 đến 1000 mét");
+          return;
+        }
+      }
+      if (hazardImages.length === 0) {
+        setFormError("Vui lòng đính kèm ít nhất 1 hình ảnh hiện trường");
+        return;
+      }
       hazardMutation.mutate();
     }
   };
@@ -448,6 +488,36 @@ export default function CreateStrategicPointModal({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Số điện thoại liên hệ <span className="text-rose-500">*</span>
+                </label>
+                <FormField
+                  type="tel"
+                  maxLength={10}
+                  value={reporterPhone}
+                  onChange={(e) => setReporterPhone(e.target.value)}
+                  placeholder="Nhập số điện thoại (10 chữ số)"
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Bán kính ảnh hưởng (mét) — mặc định {DEFAULT_HAZARD_RADIUS_METERS[hazardType]}m
+                </label>
+                <FormField
+                  type="number"
+                  min={10}
+                  max={1000}
+                  step={10}
+                  value={hazardRadiusMeters}
+                  onChange={(e) => setHazardRadiusMeters(e.target.value)}
+                  placeholder={`Để trống dùng mặc định (${DEFAULT_HAZARD_RADIUS_METERS[hazardType]}m)`}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
                   Mô tả tình huống
                 </label>
                 <FormField as="textarea"
@@ -461,7 +531,7 @@ export default function CreateStrategicPointModal({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
-                  Hình ảnh hiện trường (tối đa 5)
+                  Hình ảnh hiện trường (tối đa 5) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="file"
@@ -513,6 +583,11 @@ export default function CreateStrategicPointModal({
         mode="point"
         title="Chọn vị trí điểm chiến lược"
         pinType={category}
+        enableRadiusPicker={category === "HAZARD"}
+        initialRadiusMeters={
+          hazardRadiusMeters.trim() ? Number(hazardRadiusMeters.trim()) : undefined
+        }
+        defaultRadiusMeters={DEFAULT_HAZARD_RADIUS_METERS[hazardType]}
         initialPoint={
           hasPin
             ? {
@@ -526,6 +601,11 @@ export default function CreateStrategicPointModal({
           setLatitude(result.latitude);
           setLongitude(result.longitude);
           setAddress(result.address);
+          if (category === "HAZARD" && "radiusMeters" in result) {
+            setHazardRadiusMeters(
+              result.radiusMeters !== undefined ? String(result.radiusMeters) : "",
+            );
+          }
           setFormError("");
         }}
       />

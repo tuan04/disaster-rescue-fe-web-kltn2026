@@ -27,6 +27,7 @@ import { formatDateTime } from "@/helpers/dateHelper";
 import {
   createUserByAdmin,
   updateUserByAdmin,
+  uploadUserAvatar,
 } from "@/services/user";
 import type {
   AccountRole,
@@ -130,10 +131,19 @@ function UserFormContent({ user, onClose, onSuccess }: UserFormContentProps) {
   // Mutation for creating/updating
   const mutation = useMutation({
     mutationFn: async (payload: AdminUserRequest) => {
-      if (isEdit && user) {
-        return updateUserByAdmin(user.id, payload, avatarFile);
+      let finalAvatarUrl = payload.avatarUrl;
+      if (avatarFile) {
+        finalAvatarUrl = await uploadUserAvatar(avatarFile, user?.id);
       }
-      return createUserByAdmin(payload, avatarFile);
+      const nextPayload: AdminUserRequest = {
+        ...payload,
+        avatarUrl: finalAvatarUrl,
+      };
+
+      if (isEdit && user) {
+        return updateUserByAdmin(user.id, nextPayload);
+      }
+      return createUserByAdmin(nextPayload);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["my-profile"] });

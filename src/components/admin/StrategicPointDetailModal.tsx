@@ -105,6 +105,12 @@ export default function StrategicPointDetailModal({
                 {point.subTypeLabel || pointTypeLabel[point.pointType]}
               </Tag>
               <Tag tone={point.statusTone}>{point.status}</Tag>
+              {point.raw.pointType === "HAZARD" &&
+                (point.raw.detail.resolveVoteCount ?? 0) > 0 && (
+                  <Tag tone="warning">
+                    {point.raw.detail.resolveVoteCount} lượt báo hết nguy hiểm
+                  </Tag>
+                )}
             </div>
 
             {/* Thông tin chi tiết dạng phẳng */}
@@ -199,12 +205,26 @@ export default function StrategicPointDetailModal({
             )}
 
             {point.raw.pointType === "HAZARD" && (
-              <DetailItem
-                label="Mô tả tình hình hiểm họa"
-                value={point.raw.detail.description}
-                emptyText="Chưa có mô tả chi tiết."
-                span={2}
-              />
+              <>
+                <DetailItem
+                  label="Bán kính ảnh hưởng"
+                  value={
+                    point.raw.detail.radiusMeters != null
+                      ? `${point.raw.detail.radiusMeters} m`
+                      : undefined
+                  }
+                />
+                <DetailItem
+                  label="Cộng đồng báo hết nguy hiểm"
+                  value={`${point.raw.detail.resolveVoteCount ?? 0} lượt xác nhận`}
+                />
+                <DetailItem
+                  label="Mô tả tình hình hiểm họa"
+                  value={point.raw.detail.description}
+                  emptyText="Chưa có mô tả chi tiết."
+                  span={2}
+                />
+              </>
             )}
 
             <DetailItem

@@ -77,7 +77,7 @@ function RescueStatistics() {
     </div>
     <div className="my-7 flex flex-wrap items-center gap-4">
       <div className="inline-flex gap-1 rounded-md border border-slate-200 p-1" role="group" aria-label="Gộp số liệu theo kỳ">
-        {PERIODS.map(item => <Button key={item.value} variant={period === item.value ? "primary" : "ghost"} aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className={period === item.value ? "bg-teal-700 hover:bg-teal-800" : "text-slate-600"}>{item.label}</Button>)}
+        {PERIODS.map(item => <Button key={item.value} variant={period === item.value ? "primary" : "ghost"} aria-pressed={period === item.value} onClick={() => setPeriod(item.value)} className={period === item.value ? "" : "text-slate-600"}>{item.label}</Button>)}
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600"><FiCalendar className="hidden sm:block" size={20} />
         <label className="flex items-center gap-2">Từ<FormField aria-label="Từ ngày" type="date" min="0001-01-01" max="9998-12-31" value={start} onChange={event => setStart(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-slate-800 [color-scheme:light]" /></label>
@@ -88,7 +88,7 @@ function RescueStatistics() {
       : query.isPending ? <p role="status" className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500">Đang tải thống kê…</p>
         : query.isError ? <div role="alert" className="rounded-xl bg-red-50 p-5 text-sm text-red-700">Không tải được thống kê. Kiểm tra API hoặc thử khoảng ngày ngắn hơn (tối đa 400 kỳ). <Button variant="unstyled" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="font-semibold underline disabled:opacity-50">Thử lại</Button></div>
           : <>
-            <div className="mb-4 flex justify-end"><Button variant="unstyled" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="text-sm font-semibold text-teal-700 disabled:opacity-50">{query.isFetching ? "Đang cập nhật…" : "Làm mới biểu đồ"}</Button></div>
+            <div className="mb-4 flex justify-end"><Button variant="unstyled" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="text-sm font-semibold text-cyan-700 hover:text-cyan-800 disabled:opacity-50">{query.isFetching ? "Đang cập nhật…" : "Làm mới biểu đồ"}</Button></div>
             <div className="flex justify-between text-xs text-slate-500"><span>Số ca</span><span aria-live="polite">{total} ca trong 3 nhóm · {buckets.length} kỳ</span></div>
             {total === 0 && <p role="status" className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">Không có ca thuộc ba nhóm thống kê trong khoảng thời gian đã chọn.</p>}
             <div className="mt-2 overflow-x-auto" tabIndex={0} aria-label="Biểu đồ cột, cuộn ngang để xem thêm kỳ">
@@ -131,12 +131,12 @@ export default function Dashboard() {
     { label: "Đội sẵn sàng", value: countQueries[2].data, icon: FiUsers },
     { label: "Ca hôm nay đã hoàn thành", value: countQueries[3].data, icon: FiCheckCircle },
   ];
-  return <div className="-m-4 min-h-full space-y-6 bg-[#f3f7fb] p-4 text-slate-900 md:-m-6 md:p-6">
+  return <div className="space-y-6 text-slate-900">
     <PageTitle
       title="Trung tâm điều phối"
       subtitle="Theo dõi yêu cầu và điều phối đội cứu hộ"
       actions={
-        <Button variant="primary" className="bg-teal-700 hover:bg-teal-800" disabled={countQueries.some(query => query.isFetching)} onClick={() => { countQueries.forEach(query => { void query.refetch(); }); }}>Làm mới số liệu</Button>
+        <Button variant="primary" disabled={countQueries.some(query => query.isFetching)} onClick={() => { countQueries.forEach(query => { void query.refetch(); }); }}>Làm mới số liệu</Button>
       }
     />
     <p className="text-xs text-slate-500">Số liệu lấy trực tiếp từ hệ thống. Ca hoàn thành hôm nay được tính theo thời điểm hoàn thành, từ 00:00 theo giờ Việt Nam.</p>
@@ -144,14 +144,14 @@ export default function Dashboard() {
       {stats.map((stat, index) => {
         const query = countQueries[index];
         return <Section as="article" key={stat.label} bodyClassName="flex items-center gap-4" aria-busy={query?.isFetching ?? false}>
-          <span className="rounded-2xl bg-teal-50 p-3.5 text-teal-700"><stat.icon size={29} /></span>
+          <span className="rounded-2xl bg-cyan-50 p-3.5 text-cyan-700"><stat.icon size={29} /></span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-slate-600">{stat.label}</p>
             <p className="mt-1 text-3xl font-bold tabular-nums" aria-live="polite">{stat.value === undefined ? "—" : String(stat.value).padStart(2, "0")}</p>
             {query?.isError ? <div role="status" className="mt-1 text-xs text-red-600">
               {stat.value === undefined ? "Không tải được số liệu." : "Cập nhật thất bại · Đang hiển thị số liệu cũ."}
               <Button variant="unstyled" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="ml-1 font-semibold underline disabled:opacity-50" aria-label={`Thử lại: ${stat.label}`}>Thử lại</Button>
-            </div> : <p className="mt-1 text-xs text-slate-500">{query ? (query.isFetching ? "Đang tải…" : "Dữ liệu thực tế") : "Dữ liệu minh họa"}</p>}
+            </div> : query?.isFetching ? <p className="mt-1 text-xs text-slate-500">Đang tải…</p> : null}
           </div>
         </Section>;
       })}

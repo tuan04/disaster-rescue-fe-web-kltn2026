@@ -35,8 +35,8 @@ export default function DashboardOngoingAssignments() {
   const data = query.data;
   return <Section padding="none" bodyClassName="p-4 sm:p-5" aria-labelledby="missions-heading">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 id="missions-heading" className="flex items-center gap-2 text-lg font-bold"><FiLayers className="text-teal-700" /> Nhiệm vụ đang thực hiện</h2>
-      <Button variant="ghost" size="sm" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="font-semibold text-teal-700 hover:bg-teal-50"><FiRefreshCw className={query.isFetching ? "animate-spin" : ""} />Làm mới nhiệm vụ</Button>
+      <h2 id="missions-heading" className="flex items-center gap-2 text-lg font-bold"><FiLayers className="text-cyan-700" /> Nhiệm vụ đang thực hiện</h2>
+      <Button variant="ghost" size="sm" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="font-semibold text-cyan-700 hover:bg-cyan-50"><FiRefreshCw className={query.isFetching ? "animate-spin" : ""} />Làm mới nhiệm vụ</Button>
     </div>
     {query.isError && <div role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
       Không tải được nhiệm vụ.{data && " Bảng đang hiển thị dữ liệu cũ."}
@@ -54,7 +54,7 @@ export default function DashboardOngoingAssignments() {
               const label = assigned ? "Đã phân công · Chờ tiếp nhận" : mission.status === "ACCEPTED" ? "Đã tiếp nhận" : mission.status;
               return <tr key={mission.assignmentId} className="border-b border-slate-100 last:border-0">
                 <td className="px-4 py-4 font-bold" title={mission.requestCode}>#{mission.requestCode || "Chưa có mã"}</td>
-                <td className="px-4 py-4"><span className="inline-flex items-center gap-2"><FiUsers className="shrink-0 text-teal-700" />{mission.teamName || "Chưa có tên đội"}</span></td>
+                <td className="px-4 py-4"><span className="inline-flex items-center gap-2"><FiUsers className="shrink-0 text-cyan-700" />{mission.teamName || "Chưa có tên đội"}</span></td>
                 <td className="px-4 py-4"><Tag tone={assigned ? "warning" : "success"} size="md" icon={assigned ? <FiClock /> : <FiCheckCircle />}>{label}</Tag></td>
                 <td className="px-4 py-4 text-slate-500" title={mission.updatedAt ?? undefined}>{updatedLabel(mission.updatedAt, now)}</td>
               </tr>;

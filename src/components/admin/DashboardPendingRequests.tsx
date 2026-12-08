@@ -81,7 +81,7 @@ export default function DashboardPendingRequests({ total }: { total?: number }) 
           <option value="">Tất cả</option><option value="HIGH">Khẩn cấp</option><option value="MEDIUM">Ưu tiên</option><option value="LOW">Thấp</option>
         </FormField>
       </label>
-      <Button variant="ghost" size="icon" aria-label="Làm mới yêu cầu cần xử lý" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="text-teal-700 hover:bg-teal-50"><FiRefreshCw className={query.isFetching ? "animate-spin" : ""} /></Button>
+      <Button variant="ghost" size="icon" aria-label="Làm mới yêu cầu cần xử lý" disabled={query.isFetching} onClick={() => { void query.refetch(); }} className="text-cyan-700 hover:bg-cyan-50"><FiRefreshCw className={query.isFetching ? "animate-spin" : ""} /></Button>
     </div>
     <p className="mb-3 text-xs text-slate-500">Yêu cầu gửi trước hiển thị trước · Đã loại ca đang được phân công.</p>
     <div className="max-h-[410px] space-y-3 overflow-y-auto p-1" aria-busy={query.isFetching}>
@@ -100,7 +100,7 @@ export default function DashboardPendingRequests({ total }: { total?: number }) 
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
               <span className="inline-flex min-w-0 items-center gap-1" title={row.address}><FiMapPin className="shrink-0" /><span className="line-clamp-2 break-words">{row.address}</span></span>
               <span className="inline-flex items-center gap-1" title={row.createdAt}><FiClock />{waitingTime(row.createdAt, now)}</span>
-              <Button variant="primary" size="sm" disabled={!validLocation || query.isFetching} onClick={() => setAssigning(row)} className="ml-auto bg-teal-700 hover:bg-teal-800">Phân công đội</Button>
+              <Button variant="primary" size="sm" disabled={!validLocation || query.isFetching} onClick={() => setAssigning(row)} className="ml-auto">Phân công đội</Button>
             </div>
             {!validLocation && <p className="mt-2 text-xs text-amber-700">Thiếu tọa độ hợp lệ để tìm đội cứu hộ gần nhất.</p>}
           </article>;
@@ -112,7 +112,7 @@ export default function DashboardPendingRequests({ total }: { total?: number }) 
         <span>Trang {page + 1}/{Math.max(page + 1, query.data?.totalPages ?? 1)}</span>
         <Button variant="outline" size="sm" disabled={query.isFetching || query.isError || !query.data || query.data.last} onClick={() => setPage(value => value + 1)}>Sau</Button>
       </div>
-      <Link to="/admin/reports" className="font-semibold text-teal-700 hover:underline">Quản lý yêu cầu</Link>
+      <Link to="/admin/reports" className="font-semibold text-cyan-700 hover:underline">Quản lý yêu cầu</Link>
     </div>
     <RescueDetailModal open={detail !== null} rescue={detail} onClose={() => setDetail(null)} onAssign={detail && hasCoordinates(detail) && !query.isFetching && !query.isError ? row => { setDetail(null); setAssigning(row); } : undefined} />
     <AssignRescueModal open={assigning !== null} rescue={assigning} onClose={() => setAssigning(null)} onSuccess={onAssigned} />

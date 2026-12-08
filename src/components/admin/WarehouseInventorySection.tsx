@@ -34,11 +34,13 @@ type WarehouseInventoryRow = WarehouseInventoryResponse & { key: string };
 interface WarehouseInventorySectionProps {
   warehouseId: string;
   warehouseName: string;
+  readOnly?: boolean;
 }
 
 export default function WarehouseInventorySection({
   warehouseId,
   warehouseName,
+  readOnly = false,
 }: WarehouseInventorySectionProps) {
   const queryClient = useQueryClient();
 
@@ -177,8 +179,19 @@ export default function WarehouseInventorySection({
     },
     {
       key: "quantity",
-      title: "Số lượng tồn kho (Chỉnh sửa trực tiếp)",
+      title: readOnly ? "Số lượng tồn kho" : "Số lượng tồn kho (Chỉnh sửa trực tiếp)",
       render: (record) => {
+        if (readOnly) {
+          return (
+            <span className="font-semibold text-slate-800">
+              {record.quantity}{" "}
+              <span className="text-xs font-normal text-slate-500">
+                {itemUnitLabels[record.itemUnit] || record.itemUnit}
+              </span>
+            </span>
+          );
+        }
+
         const currentDraft = draftMap[record.id] ?? record.quantity;
         const isModified = currentDraft !== record.quantity;
 
@@ -204,20 +217,24 @@ export default function WarehouseInventorySection({
         );
       },
     },
-    {
-      key: "actions",
-      title: "Thao tác",
-      className: "text-right",
-      render: (record) => (
-        <TableActions
-          align="right"
-          showView={false}
-          showEdit={false}
-          showDelete={true}
-          onDelete={() => handleDelete(record)}
-        />
-      ),
-    },
+    ...(readOnly
+      ? []
+      : [
+          {
+            key: "actions",
+            title: "Thao tác",
+            className: "text-right",
+            render: (record: WarehouseInventoryRow) => (
+              <TableActions
+                align="right"
+                showView={false}
+                showEdit={false}
+                showDelete={true}
+                onDelete={() => handleDelete(record)}
+              />
+            ),
+          },
+        ]),
   ];
 
   return (
@@ -241,14 +258,16 @@ export default function WarehouseInventorySection({
           >
             Làm mới
           </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<FaPlus size={11} />}
-            onClick={() => setAddModalOpen(true)}
-          >
-            Nhập hàng
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<FaPlus size={11} />}
+              onClick={() => setAddModalOpen(true)}
+            >
+              Nhập hàng
+            </Button>
+          )}
         </div>
       </div>
 
@@ -271,7 +290,7 @@ export default function WarehouseInventorySection({
           />
 
           {/* Thanh nổi thông báo và lưu thay đổi khi isDirty */}
-          {isDirty && (
+          {!readOnly && isDirty && (
               <div className="flex justify-end gap-2 p-3">
                 <Button
                   variant="outline"
@@ -299,13 +318,15 @@ export default function WarehouseInventorySection({
       )}
 
       {/* Modal Nhập hàng hàng loạt */}
-      <AddWarehouseInventoryModal
-        open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        warehouseId={warehouseId}
-        warehouseName={warehouseName}
-        existingInventories={inventories}
-      />
+      {!readOnly && (
+        <AddWarehouseInventoryModal
+          open={addModalOpen}
+          onClose={() => setAddModalOpen(false)}
+          warehouseId={warehouseId}
+          warehouseName={warehouseName}
+          existingInventories={inventories}
+        />
+      )}
     </Section>
   );
 }

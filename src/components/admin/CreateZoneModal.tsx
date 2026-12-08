@@ -7,7 +7,7 @@ import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import MapPickerModal from "@/components/admin/MapPickerModal";
 import { createLocation } from "@/services/location";
-import { getUserNames } from "@/services/user";
+import { getAllUsersPage } from "@/services/user";
 import type {
   CreateLocationRequest,
   GeoJsonPolygon,
@@ -34,13 +34,18 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
   const [polygonPoints, setPolygonPoints] = useState<[number, number][]>([]);
   const [mapPickerOpen, setMapPickerOpen] = useState(false);
 
-  // Fetch users for manager dropdown
-  const { data: userOptions = [], isLoading: isLoadingUsers } = useQuery({
-    queryKey: ["user-names"],
-    queryFn: getUserNames,
+  // Fetch coordinator users for manager dropdown
+  const { data: usersPage, isLoading: isLoadingUsers } = useQuery({
+    queryKey: ["coordinator-user-options"],
+    queryFn: () => getAllUsersPage({ currentRoleInTeam: "COORDINATOR" }, 0, 100),
     staleTime: 5 * 60 * 1000,
     enabled: open,
   });
+
+  const userOptions = useMemo(
+    () => (usersPage?.content ?? []).filter((u) => !u.isDeleted),
+    [usersPage],
+  );
 
   const resetForm = () => {
     setName("");
@@ -101,8 +106,8 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
       return;
     }
 
-    if (polygonPoints.length > 0 && polygonPoints.length < 3) {
-      toast.error("Ranh giới đa giác cần tối thiểu 3 điểm tọa độ hoặc để trống");
+    if (polygonPoints.length < 3) {
+      toast.error("Vui lòng khoanh vùng ranh giới trên bản đồ (tối thiểu 3 điểm)");
       return;
     }
 
@@ -161,7 +166,7 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
                 <option value="">-- Chưa gán quản trị viên --</option>
                 {userOptions.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name}
+                    {u.fullName} ({u.phone})
                   </option>
                 ))}
               </FormField>
@@ -225,14 +230,14 @@ export default function CreateZoneModal({ open, onClose }: CreateZoneModalProps)
         <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="block text-xs font-semibold text-slate-700">
-              Ranh giới khu vực (GIS)
+              Ranh giới khu vực (GIS) <span className="text-danger">*</span>
             </span>
             <p className="mt-0.5 text-xs text-slate-500">
               {polygonPoints.length >= 3
                 ? `Đã thiết lập đa giác gồm ${polygonPoints.length} đỉnh tọa độ.`
                 : polygonPoints.length > 0
                   ? `Đang có ${polygonPoints.length} đỉnh (cần ít nhất 3 đỉnh để tạo đa giác).`
-                  : "Chưa vẽ ranh giới (tùy chọn). Mở bản đồ để tìm khu vực và khoanh vùng."}
+                  : "Chưa vẽ ranh giới. Mở bản đồ để tìm khu vực và khoanh vùng."}
             </p>
           </div>
 

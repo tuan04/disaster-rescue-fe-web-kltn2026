@@ -11,10 +11,13 @@ import {
   FaUndo,
 } from "react-icons/fa";
 
+import { FaMapLocationDot } from "react-icons/fa6";
+
 import Button from "@/components/ui/common/Button";
 import PlaceSearchBox, { type SelectedPlace } from "@/components/map/PlaceSearchBox";
 import type { GisMapMarker } from "@/components/admin/GisMap";
 import { pointTypeLabel } from "@/contants/mapPointLables";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 import { getAllMapPoints } from "@/services/dispatch";
 import { reverseGeocodeGoong } from "@/services/goong";
 import type { GeoJsonPolygon } from "@/types/location";
@@ -91,6 +94,8 @@ export default function MapPickerModal({
 
   // State cho mode="polygon"
   const [polygonPoints, setPolygonPoints] = useState<[number, number][]>([]);
+  const { zones, myLocationIds, myBounds, isCoordinator } = useCoordinatorZones();
+  const [zoneFocusTrigger, setZoneFocusTrigger] = useState(0);
 
   // Đồng bộ dữ liệu mỗi khi mở modal
   useEffect(() => {
@@ -127,7 +132,17 @@ export default function MapPickerModal({
     } else {
       setFlyToCenter(undefined);
     }
-  }, [open, mode, initialPoint, initialPolygon, initialRadiusMeters]);
+
+    if (
+      isCoordinator &&
+      myBounds &&
+      mode !== "view" &&
+      !(mode === "point" && initialPoint && Number.isFinite(initialPoint.latitude) && Number.isFinite(initialPoint.longitude)) &&
+      !(mode === "polygon" && initialPolygon && initialPolygon.length > 0)
+    ) {
+      setZoneFocusTrigger((c) => c + 1);
+    }
+  }, [open, mode, initialPoint, initialPolygon, initialRadiusMeters, isCoordinator, myBounds]);
 
   const parsedCustomRadius = useMemo(() => {
     const trimmed = pickedRadiusInput.trim();
@@ -169,7 +184,8 @@ export default function MapPickerModal({
       title: pt.subType || pointTypeLabel[pt.pointType] || pt.pointType,
       subtitle: pointTypeLabel[pt.pointType],
       pointType: pt.pointType,
-      subType: pt.pointType === "SAFE_ZONE" ? pt.subType : undefined,
+      subType: pt.subType,
+      priority: pt.priority,
       status: pt.status,
     }));
   }, [mode, viewMarkers, showSystemPoints, systemPoints]);
@@ -288,6 +304,19 @@ export default function MapPickerModal({
             </Button>
           )}
 
+          {isCoordinator && myBounds && mode !== "view" && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-teal-600 text-teal-700 hover:bg-teal-50"
+              icon={<FaMapLocationDot size={12} />}
+              onClick={() => setZoneFocusTrigger((c) => c + 1)}
+              title="Quay lại khu vực điều phối của tôi"
+            >
+              <span className="hidden lg:inline">Khu vực của tôi</span>
+            </Button>
+          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -329,6 +358,13 @@ export default function MapPickerModal({
             markers={referenceMarkers.length > 0 ? referenceMarkers : undefined}
             autoFit={mode === "view"}
             showCoordinateBadge={mode === "point"}
+            zones={mode !== "view" ? zones : []}
+            highlightedZoneIds={myLocationIds}
+            focusBounds={
+              isCoordinator && myBounds && mode !== "view"
+                ? { bounds: myBounds, trigger: zoneFocusTrigger }
+                : null
+            }
           />
         </Suspense>
       </div>

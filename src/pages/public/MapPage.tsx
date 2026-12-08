@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FaClock, FaFilter, FaShieldAlt, FaSignInAlt } from "react-icons/fa";
-import { FaLocationCrosshairs } from "react-icons/fa6";
+import { FaLocationCrosshairs, FaMapLocationDot } from "react-icons/fa6";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import RescueMap from "@/components/map/RescueMap";
 import PlaceSearchBox from "@/components/map/PlaceSearchBox";
@@ -21,6 +21,7 @@ import { getAllMapPoints, getMapPointDetail } from "@/services/dispatch";
 import { getActiveTeamLocations } from "@/services/campaignTeam";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store/store";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 import type {
   EmergencyLevel,
   HazardType,
@@ -152,6 +153,15 @@ export default function MapPage() {
   const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
   const canDispatch = isAuthenticated && (user?.role === "ADMIN" || user?.role === "COORDINATOR");
+  const { zones, myLocationIds, myBounds, isCoordinator, canManageInScope } = useCoordinatorZones();
+  const [zoneFocusTrigger, setZoneFocusTrigger] = useState(0);
+  const hasAutoFocusedZoneRef = useRef(false);
+  useEffect(() => {
+    if (isCoordinator && myBounds && !hasAutoFocusedZoneRef.current && !searchParams.get("pointId")) {
+      hasAutoFocusedZoneRef.current = true;
+      setZoneFocusTrigger((c) => c + 1);
+    }
+  }, [isCoordinator, myBounds, searchParams]);
   const [dispatchOverlay, setDispatchOverlay] = useState<DispatchOverlay | null>(null);
   const [selectedPointId, setSelectedPointId] = useState<string | null>(() => searchParams.get("pointId"));
   const [filterOpen, setFilterOpen] = useState(false);
@@ -484,14 +494,27 @@ export default function MapPage() {
         </Popover>
       </div>
 
-      <Button
-        size="icon"
-        className="absolute bottom-5 right-2 z-1000 bg-white text-white! shadow-lg backdrop-blur-sm"
-        onClick={handleLocateMe}
-        aria-label="Lấy định vị của tôi"
-      >
-        <FaLocationCrosshairs color="black" />
-      </Button>
+      <div className="absolute bottom-5 right-2 z-1000 flex flex-col items-end gap-2">
+        {isCoordinator && myBounds && (
+          <Button
+            size="sm"
+            className="flex items-center gap-1.5 bg-teal-700 text-white shadow-lg hover:bg-teal-800"
+            onClick={() => setZoneFocusTrigger((c) => c + 1)}
+            aria-label="Quay lại khu vực điều phối của tôi"
+          >
+            <FaMapLocationDot />
+            <span>Khu vực của tôi</span>
+          </Button>
+        )}
+        <Button
+          size="icon"
+          className="bg-white text-white! shadow-lg backdrop-blur-sm"
+          onClick={handleLocateMe}
+          aria-label="Lấy định vị của tôi"
+        >
+          <FaLocationCrosshairs color="black" />
+        </Button>
+      </div>
 
       <RescueMap
         center={defaultPosition}
@@ -501,6 +524,9 @@ export default function MapPage() {
         }
         zoom={13}
         focusPosition={focusPosition}
+        zones={zones}
+        highlightedZoneIds={myLocationIds}
+        focusBounds={myBounds ? { bounds: myBounds, trigger: zoneFocusTrigger } : null}
         userLocation={userLocation}
         onPointDetailRequest={handlePointDetailRequest}
         selectedPointDetail={detailQuery.data ?? null}
@@ -508,7 +534,7 @@ export default function MapPage() {
         detailError={detailQuery.error}
         dispatchOverlay={canDispatch && dispatchOverlay?.requestId === selectedPointId ? dispatchOverlay : null}
       />
-      {canDispatch && detailQuery.data?.id === selectedPointId && detailQuery.data?.pointType === "SOS" && !detailQuery.isError && (
+      {canDispatch && detailQuery.data?.id === selectedPointId && detailQuery.data?.pointType === "SOS" && !detailQuery.isError && canManageInScope(detailQuery.data?.locationId) && (
         <MapDispatchPanel
           key={detailQuery.data.id}
           point={detailQuery.data}

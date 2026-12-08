@@ -47,6 +47,7 @@ export function useNotificationSocket() {
                 refresh('rescue-assignments');
                 refresh('mapPoints');
                 refresh('mapPointDetail');
+                refresh('notifications');
               } catch (error) {
                 console.error('[Socket] Invalid rescue notification', error);
               }
@@ -60,6 +61,7 @@ export function useNotificationSocket() {
                 !['SOS_ALERT', 'SOS_UPDATED'].includes(event.type)) return;
               refresh('mapPoints');
               refresh('mapPointDetail');
+              refresh('notifications');
               if (event.type !== 'SOS_ALERT' || seenSos.current.has(event.id)) return;
               seenSos.current.add(event.id);
               if (seenSos.current.size > 1000) {

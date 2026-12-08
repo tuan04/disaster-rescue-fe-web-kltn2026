@@ -24,6 +24,7 @@ export interface TeamSummaryResponse {
   id: string;
   code: string;
   teamName: string;
+  imageUrl?: string | null;
   leaderName?: string;
   leaderPhone?: string;
   vehicles: string[];
@@ -41,6 +42,7 @@ export interface TeamResponse {
   createdAt: string;
   vehicles: string[];
   teamName: string;
+  imageUrl?: string | null;
   leaderId: string;
   leaderName?: string;
   leaderPhone?: string;

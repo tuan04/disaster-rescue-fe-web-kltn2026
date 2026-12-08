@@ -20,6 +20,7 @@ import {
   type DataTableColumn,
 } from "@/components/ui/admin/AdminUi";
 import Section from "@/components/ui/common/Section";
+import AppImage from "@/components/ui/common/AppImage";
 import FormField from "@/components/ui/common/FormField";
 import PageTitle from "@/components/ui/common/PageTitle";
 import Pagination from "@/components/ui/common/Pagination";
@@ -30,9 +31,15 @@ import RescueTeamDetailModal from "@/components/admin/RescueTeamDetailModal";
 import {
   approveTeam,
   getActiveCampaigns,
+  getActiveTeamLocations,
   getTeamById,
   getTeams,
 } from "@/services/campaignTeam";
+import {
+  isCoordinatesInZones,
+  useCoordinatorZones,
+  type ScopeFilter,
+} from "@/hooks/useCoordinatorZones";
 import {
   COMMON_RESCUE_VEHICLES,
   teamApprovalStatusMeta,
@@ -60,6 +67,8 @@ export default function RescueTeams() {
   const [campaignId, setCampaignId] = useState("");
   const [approvalStatus, setApprovalStatus] = useState<TeamApprovalStatus | "ALL">("ALL");
   const [status, setStatus] = useState<TeamStatus | "ALL">("ALL");
+  const { zones, isAdmin, isCoordinator } = useCoordinatorZones();
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("IN_SCOPE");
 
   // Modals state
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -101,17 +110,50 @@ export default function RescueTeams() {
     queryFn: () => getTeams(filterParams),
   });
 
+  // Query live GPS locations for coordinator scope matching
+  const { data: teamLocations = [] } = useQuery({
+    queryKey: ["activeTeamLocations"],
+    queryFn: getActiveTeamLocations,
+    enabled: isCoordinator,
+    refetchInterval: 10000,
+    retry: false,
+  });
+
+  const inScopeTeamIds = useMemo(() => {
+    if (!isCoordinator) return new Set<string>();
+    const ids = new Set<string>();
+    for (const loc of teamLocations) {
+      if (isCoordinatesInZones(loc.latitude, loc.longitude, zones)) {
+        ids.add(loc.teamId);
+      }
+    }
+    return ids;
+  }, [isCoordinator, teamLocations, zones]);
+
+  const canManageTeam = (teamId: string) => !isCoordinator || inScopeTeamIds.has(teamId);
+
   const content = Array.isArray(pageData?.content) ? pageData.content : [];
   const totalElements = pageData?.totalElements ?? content.length;
   const totalPages = pageData?.totalPages ?? 1;
 
   const rows: TeamTableRow[] = useMemo(
-    () => content.map((team) => ({ ...team, key: team.id })),
-    [content],
+    () =>
+      content
+        .filter((team) => {
+          if (!isCoordinator || scopeFilter === "ALL") return true;
+          const inScope = inScopeTeamIds.has(team.id);
+          return scopeFilter === "IN_SCOPE" ? inScope : !inScope;
+        })
+        .map((team) => ({ ...team, key: team.id })),
+    [content, isCoordinator, scopeFilter, inScopeTeamIds],
   );
 
   const isFilterActive = Boolean(
-    keyword.trim() || campaignId || approvalStatus !== "ALL" || status !== "ALL",
+    keyword.trim() ||
+      campaignId ||
+      approvalStatus !== "ALL" ||
+      status !== "ALL" ||
+      (isCoordinator && scopeFilter !== "IN_SCOPE"),
   );
 
   const handleResetFilter = () => {
@@ -119,6 +161,7 @@ export default function RescueTeams() {
     setCampaignId("");
     setApprovalStatus("ALL");
     setStatus("ALL");
+    setScopeFilter("IN_SCOPE");
     setPage(0);
   };
 
@@ -158,13 +201,22 @@ export default function RescueTeams() {
       key: "teamName",
       title: "Đội cứu hộ",
       render: (record) => (
-        <div>
-          <span className="font-semibold text-text block text-sm">
-            {record.teamName}
-          </span>
-          <span className="mt-1 block text-xs text-slate-500 select-all">
-            {record.code || "Chưa có mã"}
-          </span>
+        <div className="flex items-center gap-3">
+          <AppImage
+            src={record.imageUrl}
+            alt={record.teamName}
+            name={record.teamName}
+            variant="avatar"
+            size="sm"
+          />
+          <div>
+            <span className="font-semibold text-text block text-sm">
+              {record.teamName}
+            </span>
+            <span className="mt-1 block text-xs text-slate-500 select-all">
+              {record.code || "Chưa có mã"}
+            </span>
+          </div>
         </div>
       ),
     },
@@ -241,6 +293,7 @@ export default function RescueTeams() {
       title: "Thao tác",
       className: "text-right",
       render: (record) => {
+        const canManage = canManageTeam(record.id);
         const canAllocate =
           record.status !== "DISBANDED" &&
           (!record.approvalStatus || record.approvalStatus === "APPROVED");
@@ -262,40 +315,44 @@ export default function RescueTeams() {
               aria-label="Xem chi tiết"
             />
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-amber-600 hover:bg-amber-50 hover:text-amber-700"
-              icon={<FaEdit size={14} />}
-              onClick={() => handleOpenEdit(record.id)}
-              title="Chỉnh sửa"
-              aria-label="Chỉnh sửa"
-            />
+            {isAdmin && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+                icon={<FaEdit size={14} />}
+                onClick={() => handleOpenEdit(record.id)}
+                title="Chỉnh sửa"
+                aria-label="Chỉnh sửa"
+              />
+            )}
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-cyan-700 hover:bg-cyan-50 hover:text-cyan-800"
-              icon={<FaHandHoldingHeart size={14} />}
-              onClick={() => setAllocateTeam(record)}
-              disabled={!canAllocate}
-              title={
-                record.status === "DISBANDED"
-                  ? "Đội đã giải tán"
-                  : record.approvalStatus && record.approvalStatus !== "APPROVED"
-                    ? "Chỉ cấp phát cho đội đã phê duyệt"
-                    : "Cấp phát vật tư cho đội"
-              }
-              aria-label={
-                record.status === "DISBANDED"
-                  ? "Đội đã giải tán"
-                  : record.approvalStatus && record.approvalStatus !== "APPROVED"
-                    ? "Chỉ cấp phát cho đội đã phê duyệt"
-                    : "Cấp phát vật tư cho đội"
-              }
-            />
+            {canManage && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-cyan-700 hover:bg-cyan-50 hover:text-cyan-800"
+                icon={<FaHandHoldingHeart size={14} />}
+                onClick={() => setAllocateTeam(record)}
+                disabled={!canAllocate}
+                title={
+                  record.status === "DISBANDED"
+                    ? "Đội đã giải tán"
+                    : record.approvalStatus && record.approvalStatus !== "APPROVED"
+                      ? "Chỉ cấp phát cho đội đã phê duyệt"
+                      : "Cấp phát vật tư cho đội"
+                }
+                aria-label={
+                  record.status === "DISBANDED"
+                    ? "Đội đã giải tán"
+                    : record.approvalStatus && record.approvalStatus !== "APPROVED"
+                      ? "Chỉ cấp phát cho đội đã phê duyệt"
+                      : "Cấp phát vật tư cho đội"
+                }
+              />
+            )}
 
-            {canApprove && (
+            {isAdmin && canApprove && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -331,14 +388,16 @@ export default function RescueTeams() {
               Làm mới
             </Button>
 
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<FaPlus size={12} />}
-              onClick={() => setCreateModalOpen(true)}
-            >
-              Tạo đội cứu hộ
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<FaPlus size={12} />}
+                onClick={() => setCreateModalOpen(true)}
+              >
+                Tạo đội cứu hộ
+              </Button>
+            )}
           </>
         }
       />
@@ -429,6 +488,27 @@ export default function RescueTeams() {
                 ))}
               </FormField>
             </div>
+
+            {isCoordinator && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Phạm vi điều phối (theo GPS)
+                </label>
+                <FormField
+                  as="select"
+                  value={scopeFilter}
+                  onChange={(e) => {
+                    setScopeFilter(e.target.value as ScopeFilter);
+                    setPage(0);
+                  }}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-text outline-none transition-colors focus:border-secondary focus:ring-1 focus:ring-secondary"
+                >
+                  <option value="ALL">Tất cả phạm vi</option>
+                  <option value="IN_SCOPE">Thuộc quyền quản lý</option>
+                  <option value="OUT_OF_SCOPE">Ngoài phạm vi</option>
+                </FormField>
+              </div>
+            )}
           </div>
 
           {isFilterActive && (
@@ -507,10 +587,15 @@ export default function RescueTeams() {
           setSelectedTeamId(null);
         }}
         teamId={selectedTeamId}
-        onEdit={(team) => {
-          setEditTeam(team);
-          setEditModalOpen(true);
-        }}
+        canAllocateInScope={selectedTeamId ? canManageTeam(selectedTeamId) : false}
+        onEdit={
+          isAdmin
+            ? (team) => {
+                setEditTeam(team);
+                setEditModalOpen(true);
+              }
+            : undefined
+        }
       />
 
       <EditRescueTeamModal

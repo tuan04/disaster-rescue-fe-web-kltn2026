@@ -24,6 +24,7 @@ import Modal from "@/components/ui/common/Modal";
 import QuantityInput from "@/components/ui/common/QuantityInput";
 import { getStrategicPoints } from "@/services/dispatch";
 import { allocateInventory, getWarehouseInventories } from "@/services/inventory";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 import { itemUnitLabels } from "@/types/item";
 import type { MapPointDetailRes } from "@/types/mapPoint";
 import type { TeamStatus } from "@/types/rescueTeam";
@@ -55,16 +56,28 @@ export default function AllocateInventoryModal({
   onSuccess,
 }: AllocateInventoryModalProps) {
   const queryClient = useQueryClient();
+  const { isCoordinator, myLocationIds, canManageInScope } = useCoordinatorZones();
 
   const [warehouseId, setWarehouseId] = useState("");
   const [itemSearch, setItemSearch] = useState("");
   // Lưu số lượng cấp phát cho từng mặt hàng: { [itemId]: number | "" }
   const [quantities, setQuantities] = useState<Record<string, number | "">>({});
 
-  // Lấy danh sách kho cứu trợ đang hoạt động
+  const singleCoordinatorLocationId =
+    isCoordinator && myLocationIds.length === 1 ? myLocationIds[0] : undefined;
+
+  // Lấy danh sách kho cứu trợ đang hoạt động (lọc theo phạm vi điều phối nếu là COORDINATOR)
   const { data: warehousesPage, isLoading: loadingWarehouses } = useQuery({
-    queryKey: ["warehouses-for-allocation"],
-    queryFn: () => getStrategicPoints({ pointType: "WARE_HOUSE" }, 0, 100),
+    queryKey: ["warehouses-for-allocation", isCoordinator, singleCoordinatorLocationId],
+    queryFn: () =>
+      getStrategicPoints(
+        {
+          pointType: "WARE_HOUSE",
+          ...(singleCoordinatorLocationId ? { locationId: singleCoordinatorLocationId } : {}),
+        },
+        0,
+        100,
+      ),
     enabled: open,
     staleTime: 60 * 1000,
   });
@@ -73,9 +86,11 @@ export default function AllocateInventoryModal({
     const content = warehousesPage?.content ?? [];
     return content.filter(
       (point): point is WarehousePoint =>
-        point.pointType === "WARE_HOUSE" && point.detail.isActive !== false
+        point.pointType === "WARE_HOUSE" &&
+        point.detail.isActive !== false &&
+        canManageInScope(point.locationId)
     );
-  }, [warehousesPage]);
+  }, [warehousesPage, canManageInScope]);
 
   const selectedWarehouse = useMemo(
     () => warehouses.find((w) => w.id === warehouseId) ?? null,
@@ -324,14 +339,16 @@ export default function AllocateInventoryModal({
               {warehouses.map((wh) => (
                 <option key={wh.id} value={wh.id}>
                   {wh.detail.name || "Kho cứu trợ"}
-                  {wh.address ? ` — ${wh.address}` : ""}
+                  {wh.detail.code ? ` (${wh.detail.code})` : ""}
                 </option>
               ))}
             </FormField>
 
             {warehouses.length === 0 && !loadingWarehouses && (
               <p className="mt-1 text-xs text-amber-600">
-                Hiện chưa có kho cứu trợ nào đang hoạt động.
+                {isCoordinator
+                  ? "Hiện chưa có kho cứu trợ nào đang hoạt động thuộc phạm vi quản lý của bạn."
+                  : "Hiện chưa có kho cứu trợ nào đang hoạt động."}
               </p>
             )}
 

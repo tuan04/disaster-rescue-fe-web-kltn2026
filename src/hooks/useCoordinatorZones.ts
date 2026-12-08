@@ -9,6 +9,40 @@ export type LatLngBoundsTuple = [[number, number], [number, number]];
 
 export type ScopeFilter = "ALL" | "IN_SCOPE" | "OUT_OF_SCOPE";
 
+function isPointInRing(lat: number, lng: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const intersect =
+      yi > lat !== yj > lat &&
+      lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+export function isCoordinatesInZones(
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+  zones: LocationPageResponse[],
+): boolean {
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return false;
+  }
+  for (const zone of zones) {
+    const ring = zone.boundary?.coordinates?.[0];
+    if (!ring || ring.length < 3) continue;
+    if (isPointInRing(latitude, longitude, ring)) return true;
+  }
+  return false;
+}
+
 export function canManageInScope(
   role: string | undefined,
   itemLocationId: string | null | undefined,

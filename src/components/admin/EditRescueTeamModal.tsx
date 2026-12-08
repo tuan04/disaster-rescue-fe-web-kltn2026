@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FaCheckCircle, FaTruck } from "react-icons/fa";
+import { FaCheckCircle, FaExclamationTriangle, FaTruck } from "react-icons/fa";
 
 import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
-import { updateCampaignTeam } from "@/services/campaignTeam";
+import { disbandTeam, updateCampaignTeam } from "@/services/campaignTeam";
 import {
   COMMON_RESCUE_VEHICLES,
   type TeamResponse,
@@ -66,6 +66,38 @@ export default function EditRescueTeamModal({
       toast.error(msg);
     },
   });
+
+  const disbandMutation = useMutation({
+    mutationFn: () => {
+      if (!team) throw new Error("Không tìm thấy thông tin đội cứu hộ");
+      return disbandTeam(team.id);
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["rescue-teams"] });
+      queryClient.invalidateQueries({ queryKey: ["rescue-team-detail", team?.id] });
+      toast.success(`Đã giải tán đội cứu hộ "${res.teamName}"!`);
+      onClose();
+      onSuccess?.();
+    },
+    onError: (err: any) => {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Có lỗi xảy ra khi giải tán đội";
+      toast.error(msg);
+    },
+  });
+
+  const handleDisbandConfirm = () => {
+    if (!team) return;
+    if (
+      window.confirm(
+        `Bạn có chắc chắn muốn giải tán đội cứu hộ "${team.teamName}"? Hành động này sẽ chuyển trạng thái đội sang Đã giải tán.`,
+      )
+    ) {
+      disbandMutation.mutate();
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,23 +180,40 @@ export default function EditRescueTeamModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={mutation.isPending}
-          >
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={mutation.isPending}
-            icon={mutation.isPending ? undefined : <FaCheckCircle size={13} />}
-          >
-            {mutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+          <div>
+            {team && team.approvalStatus === "APPROVED" && team.status !== "DISBANDED" && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                className="bg-amber-600 hover:bg-amber-700"
+                icon={<FaExclamationTriangle size={12} />}
+                disabled={mutation.isPending || disbandMutation.isPending}
+                onClick={handleDisbandConfirm}
+              >
+                {disbandMutation.isPending ? "Đang giải tán..." : "Giải tán đội"}
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={mutation.isPending || disbandMutation.isPending}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={mutation.isPending || disbandMutation.isPending}
+              icon={mutation.isPending ? undefined : <FaCheckCircle size={13} />}
+            >
+              {mutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>

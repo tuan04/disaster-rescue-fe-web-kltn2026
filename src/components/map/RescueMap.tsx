@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import type { MapPointDetailRes, MapPointRes } from '@/types/mapPoint';
 import type { TeamLocation } from '@/types/teamLocation';
 import type { DispatchOverlay } from './MapDispatchPanel';
+import type { LocationPageResponse } from '@/types/location';
+import type { LatLngBoundsTuple } from '@/hooks/useCoordinatorZones';
 
 const LazyLeafletRescueMap = lazy(() => import('./leaflet/LeafletRescueMap'));
 
@@ -17,6 +19,9 @@ export type RescueMapProps = {
   detailError?: Error | null;
   dispatchOverlay?: DispatchOverlay | null;
   focusPosition?: [number, number] | null;
+  zones?: LocationPageResponse[];
+  highlightedZoneIds?: string[];
+  focusBounds?: { bounds: LatLngBoundsTuple; trigger: number } | null;
 };
 
 export default function RescueMap(props: RescueMapProps) {

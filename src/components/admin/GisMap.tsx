@@ -7,17 +7,25 @@ import {
   CircleMarker,
   Marker,
   Tooltip,
-  Popup,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
 import { FaDrawPolygon, FaUndo, FaTrash, FaMapMarkerAlt } from "react-icons/fa";
 import GoongMapLayer from "@/components/map/leaflet/GoongMapLayer";
+import {
+  clusterIconFunctions,
+  clusteredPointTypes,
+  createCustomMapPointIcon,
+} from "@/components/map/leaflet/mapIcons";
 import { GOONG_MAP_STYLES } from "@/contants/mapConfig";
 import "leaflet/dist/leaflet.css";
-import type { GeoJsonPolygon } from "@/types/location";
+import "leaflet.markercluster/dist/MarkerCluster.css";
+import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+import type { GeoJsonPolygon, LocationPageResponse } from "@/types/location";
 import type { PointType } from "@/types/mapPoint";
+import type { LatLngBoundsTuple } from "@/hooks/useCoordinatorZones";
 import Button from "@/components/ui/common/Button";
 import Tag from "@/components/ui/common/Tag";
 
@@ -169,6 +177,27 @@ function MapController({
   return null;
 }
 
+function FitBoundsToZone({
+  bounds,
+  trigger,
+}: {
+  bounds: LatLngBoundsTuple;
+  trigger: number;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (trigger <= 0) return;
+    map.fitBounds(bounds, {
+      padding: [36, 36],
+      maxZoom: 15,
+      animate: true,
+    });
+  }, [map, bounds, trigger]);
+
+  return null;
+}
+
 export interface GisMapMarker {
   id: string;
   latitude: number;
@@ -177,6 +206,7 @@ export interface GisMapMarker {
   subtitle?: string;
   pointType?: PointType | string;
   subType?: string;
+  priority?: string;
   status?: string;
   statusTone?: "success" | "danger" | "warning" | "default";
   address?: string;
@@ -227,6 +257,12 @@ export interface GisBoundaryMapProps {
   className?: string;
   /** Ẩn phần header (tiêu đề + nút) */
   hideHeader?: boolean;
+  /** Danh sách vùng điều phối hiển thị tham chiếu */
+  zones?: LocationPageResponse[];
+  /** Danh sách ID vùng nổi bật của điều phối viên */
+  highlightedZoneIds?: string[];
+  /** Focus camera vào vùng điều phối */
+  focusBounds?: { bounds: LatLngBoundsTuple; trigger: number } | null;
 }
 
 export default function GisBoundaryMap({
@@ -251,6 +287,9 @@ export default function GisBoundaryMap({
   initialZoom = 12,
   className = "",
   hideHeader = false,
+  zones = [],
+  highlightedZoneIds,
+  focusBounds,
 }: GisBoundaryMapProps) {
   const [mapStyleKey, setMapStyleKey] = useState<keyof typeof GOONG_MAP_STYLES>("web");
 
@@ -278,6 +317,18 @@ export default function GisBoundaryMap({
     }
     return [sumLat / resolvedPoints.length, sumLng / resolvedPoints.length];
   }, [resolvedPoints]);
+
+  const { markersByType, otherMarkers } = useMemo(() => {
+    const list = markers ?? [];
+    const grouped = clusteredPointTypes.map((pointType) => ({
+      pointType,
+      typedMarkers: list.filter((m) => m.pointType === pointType),
+    }));
+    const others = list.filter(
+      (m) => !clusteredPointTypes.includes(m.pointType as PointType),
+    );
+    return { markersByType: grouped, otherMarkers: others };
+  }, [markers]);
 
   const shouldAutoFit = autoFit !== undefined ? autoFit : readOnly;
 
@@ -432,6 +483,48 @@ export default function GisBoundaryMap({
 
             {/* Fly to center khi cần (ví dụ chọn địa chỉ từ search) */}
             {flyToCenter && <FlyToController position={flyToCenter} />}
+            {focusBounds && (
+              <FitBoundsToZone bounds={focusBounds.bounds} trigger={focusBounds.trigger} />
+            )}
+
+            {/* Vẽ các vùng điều phối để người điều phối nhận biết phạm vi */}
+            {zones.map((zone) => {
+              const ring = zone.boundary?.coordinates?.[0];
+              if (!ring || ring.length < 3) return null;
+              const zonePositions = ring.map(([lng, lat]) => [lat, lng] as [number, number]);
+              const isHighlighted = highlightedZoneIds?.includes(zone.id) ?? false;
+              return (
+                <Polygon
+                  key={zone.id}
+                  positions={zonePositions}
+                  pathOptions={
+                    isHighlighted
+                      ? {
+                          color: "#0f766e",
+                          weight: 3,
+                          fillColor: "#14b8a6",
+                          fillOpacity: 0.14,
+                        }
+                      : {
+                          color: "#2563eb",
+                          weight: 2,
+                          fillColor: "#3b82f6",
+                          fillOpacity: 0.08,
+                          dashArray: "6 4",
+                        }
+                  }
+                >
+                  <Tooltip sticky>
+                    <div className="text-xs">
+                      <div className="font-semibold text-slate-900">{zone.name}</div>
+                      <div className="text-slate-600">
+                        {zone.userName ? `Điều phối: ${zone.userName}` : "Chưa gán điều phối"}
+                      </div>
+                    </div>
+                  </Tooltip>
+                </Polygon>
+              );
+            })}
 
             {/* Listener cho chế độ vẽ đa giác */}
             {isPolygonDrawMode && <MapPolygonDrawer onAddPoint={handleAddPoint} />}
@@ -513,8 +606,39 @@ export default function GisBoundaryMap({
               </>
             )}
 
-            {/* Hiển thị danh sách Marker điểm chiến lược */}
-            {markers?.map((marker) => (
+            {/* Hiển thị danh sách Marker điểm hệ thống đồng bộ icon + cluster như bản đồ ngoài */}
+            {markersByType.map(({ pointType, typedMarkers }) => {
+              if (typedMarkers.length === 0) return null;
+              return (
+                <MarkerClusterGroup
+                  key={pointType}
+                  chunkedLoading
+                  iconCreateFunction={clusterIconFunctions[pointType]}
+                >
+                  {typedMarkers.map((marker) => (
+                    <Marker
+                      key={marker.id}
+                      position={[marker.latitude, marker.longitude]}
+                      icon={createCustomMapPointIcon({
+                        pointType,
+                        subType: marker.subType,
+                        status: marker.status,
+                        priority: marker.priority,
+                      })}
+                    >
+                      <Tooltip direction="top" offset={[0, -28]}>
+                        <div className="font-semibold text-xs">{marker.title}</div>
+                        {marker.subtitle && (
+                          <div className="text-[10px] text-slate-500">{marker.subtitle}</div>
+                        )}
+                      </Tooltip>
+                    </Marker>
+                  ))}
+                </MarkerClusterGroup>
+              );
+            })}
+
+            {otherMarkers.map((marker) => (
               <Marker
                 key={marker.id}
                 position={[marker.latitude, marker.longitude]}
@@ -526,44 +650,6 @@ export default function GisBoundaryMap({
                     <div className="text-[10px] text-slate-500">{marker.subtitle}</div>
                   )}
                 </Tooltip>
-
-                <Popup className="strategic-point-popup">
-                  <div className="p-1 min-w-[220px] max-w-[280px]">
-                    <div className="font-bold text-sm text-slate-900 line-clamp-1 mb-1">
-                      {marker.title}
-                    </div>
-                    {marker.subtitle && (
-                      <div className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 mb-2">
-                        {marker.subtitle}
-                      </div>
-                    )}
-                    {marker.address && (
-                      <div className="text-xs text-slate-600 mb-1.5 flex items-start gap-1">
-                        <span className="text-slate-400 shrink-0">📍</span>
-                        <span className="line-clamp-2">{marker.address}</span>
-                      </div>
-                    )}
-                    {marker.phone && marker.phone !== "-" && (
-                      <div className="text-xs text-slate-600 mb-2">
-                        📞 {marker.phone}
-                      </div>
-                    )}
-                    {marker.status && (
-                      <div className="text-xs mb-2">
-                        Trạng thái: <strong className="text-slate-700">{marker.status}</strong>
-                      </div>
-                    )}
-                    {marker.onSelect && (
-                      <Button variant="unstyled"
-                        type="button"
-                        onClick={marker.onSelect}
-                        className="w-full mt-1 rounded bg-cyan-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-cyan-700 transition-colors"
-                      >
-                        Xem chi tiết
-                      </Button>
-                    )}
-                  </div>
-                </Popup>
               </Marker>
             ))}
           </MapContainer>

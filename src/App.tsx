@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 import { useDispatch, useSelector } from 'react-redux';
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useMatches } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
 import MapLayout from '@/layouts/MapLayout';
@@ -83,43 +83,104 @@ function AuthBootstrap() {
   return null;
 }
 
+function TitleLayout() {
+  const matches = useMatches();
+
+  useEffect(() => {
+    const matchedTitle = [...matches]
+      .reverse()
+      .map((match) => (match.handle as { title?: string } | undefined)?.title)
+      .find((title): title is string => Boolean(title));
+
+    document.title = matchedTitle ? `${matchedTitle} | Vùng an toàn` : 'Vùng an toàn';
+  }, [matches]);
+
+  return <Outlet />;
+}
+
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <MapLayout />,
+    element: <TitleLayout />,
     children: [
-      { index: true, element: withSuspense(<MapPage />) },
-      { path: 'map', element: withSuspense(<MapPage />) },
+      {
+        path: '/',
+        element: <MapLayout />,
+        children: [
+          { index: true, handle: { title: 'Bản đồ cứu hộ' }, element: withSuspense(<MapPage />) },
+          { path: 'map', handle: { title: 'Bản đồ cứu hộ' }, element: withSuspense(<MapPage />) },
+        ],
+      },
+      {
+        path: '/login',
+        handle: { title: 'Đăng nhập' },
+        element: withSuspense(<LoginPage />),
+      },
+      {
+        path: '/admin',
+        element: (
+          <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR']}>
+            <AdminLayout />
+          </ProtectedRoute>
+        ),
+        children: [
+          { index: true, handle: { title: 'Tổng quan' }, element: withSuspense(<Dashboard />) },
+          {
+            path: 'users',
+            handle: { title: 'Quản lý người dùng' },
+            element: (
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                {withSuspense(<Users />)}
+              </ProtectedRoute>
+            ),
+          },
+          { path: 'reports', handle: { title: 'Yêu cầu cứu hộ SOS' }, element: withSuspense(<Reports />) },
+          { path: 'sos-requests', handle: { title: 'Yêu cầu cứu hộ SOS' }, element: withSuspense(<Reports />) },
+          { path: 'strategic-points', handle: { title: 'Điểm chiến lược' }, element: withSuspense(<StrategicPoints />) },
+          { path: 'warehouses', handle: { title: 'Quản lý kho cứu trợ' }, element: withSuspense(<Warehouses />) },
+          {
+            path: 'items',
+            handle: { title: 'Danh mục vật tư' },
+            element: (
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                {withSuspense(<Items />)}
+              </ProtectedRoute>
+            ),
+          },
+          { path: 'rescue-teams', handle: { title: 'Quản lý đội cứu hộ' }, element: withSuspense(<RescueTeams />) },
+          {
+            path: 'campaigns',
+            handle: { title: 'Quản lý chiến dịch' },
+            element: (
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                {withSuspense(<Campaigns />)}
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'zones',
+            handle: { title: 'Quản lý khu vực' },
+            element: (
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                {withSuspense(<ZoneManagement />)}
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'social-feeds',
+            handle: { title: 'Tin mạng xã hội' },
+            element: (
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                {withSuspense(<SocialFeeds />)}
+              </ProtectedRoute>
+            ),
+          },
+        ],
+      },
+      {
+        path: '*',
+        element: <Navigate to="/" replace />,
+      },
     ],
-  },
-  {
-    path: '/login',
-    element: withSuspense(<LoginPage />),
-  },
-  {
-    path: '/admin',
-    element: (
-      <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR']}>
-        <AdminLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      { index: true, element: withSuspense(<Dashboard />) },
-      { path: 'users', element: withSuspense(<Users />) },
-      { path: 'reports', element: withSuspense(<Reports />) },
-      { path: 'sos-requests', element: withSuspense(<Reports />) },
-      { path: 'strategic-points', element: withSuspense(<StrategicPoints />) },
-      { path: 'warehouses', element: withSuspense(<Warehouses />) },
-      { path: 'items', element: withSuspense(<Items />) },
-      { path: 'rescue-teams', element: withSuspense(<RescueTeams />) },
-      { path: 'campaigns', element: withSuspense(<Campaigns />) },
-      { path: 'zones', element: withSuspense(<ZoneManagement />) },
-      { path: 'social-feeds', element: withSuspense(<SocialFeeds />) },
-    ],
-  },
-  {
-    path: '*',
-    element: <Navigate to="/" replace />,
   },
 ]);
 

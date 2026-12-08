@@ -17,6 +17,7 @@ import {
   FaShareAlt,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
+import { useCoordinatorZones, type ScopeFilter } from "@/hooks/useCoordinatorZones";
 
 import {
   DataTable,
@@ -108,6 +109,20 @@ export default function Reports() {
   });
 
   const [searchInput, setSearchInput] = useState("");
+  const { isCoordinator, myLocationIds, canManageInScope } = useCoordinatorZones();
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("IN_SCOPE");
+
+  const effectiveFilter = useMemo<RescueRequestFilterRequest>(() => {
+    if (
+      isCoordinator &&
+      scopeFilter === "IN_SCOPE" &&
+      myLocationIds.length === 1 &&
+      !filter.locationId
+    ) {
+      return { ...filter, locationId: myLocationIds[0] };
+    }
+    return filter;
+  }, [filter, isCoordinator, myLocationIds, scopeFilter]);
 
   // Modal states
   const [selectedRescue, setSelectedRescue] = useState<RescueRequestRow | null>(null);
@@ -129,8 +144,8 @@ export default function Reports() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["admin-sos-requests", filter, page, size],
-    queryFn: () => getSosRequests(filter, page, size),
+    queryKey: ["admin-sos-requests", effectiveFilter, page, size],
+    queryFn: () => getSosRequests(effectiveFilter, page, size),
   });
 
   const content = pageData?.content ?? [];
@@ -138,11 +153,17 @@ export default function Reports() {
   const totalPages = pageData?.totalPages ?? 1;
 
   const rows: SosRequestTableRow[] = useMemo(() => {
-    return content.map((item) => ({
-      ...item,
-      key: item.id,
-    }));
-  }, [content]);
+    return content
+      .filter((item) => {
+        if (!isCoordinator || scopeFilter === "ALL") return true;
+        const inScope = canManageInScope(item.locationId);
+        return scopeFilter === "IN_SCOPE" ? inScope : !inScope;
+      })
+      .map((item) => ({
+        ...item,
+        key: item.id,
+      }));
+  }, [content, isCoordinator, scopeFilter, canManageInScope]);
 
   // Map item to row for modal reuse
   const mapToRescueRow = (item: RescueRequestListResponse): RescueRequestRow => ({
@@ -196,6 +217,7 @@ export default function Reports() {
       locationId: undefined,
     });
     setSearchInput("");
+    setScopeFilter("IN_SCOPE");
     setPage(0);
   };
 
@@ -204,7 +226,8 @@ export default function Reports() {
       filter.emergencyLevel ||
       filter.status ||
       filter.source ||
-      filter.locationId,
+      filter.locationId ||
+      (isCoordinator && scopeFilter !== "IN_SCOPE"),
   );
 
   const handleCopy = (text: string, label: string) => {
@@ -356,17 +379,20 @@ export default function Reports() {
       className: "text-right",
       render: (record) => {
         const row = mapToRescueRow(record);
+        const canManage = canManageInScope(record.locationId);
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              icon={<FaAmbulance size={14} />}
-              onClick={() => setAssignRescue(row)}
-              className="text-cyan-700 hover:bg-cyan-50 hover:text-cyan-800"
-              title="Phân công cứu hộ"
-              aria-label="Phân công cứu hộ"
-            />
+            {canManage && (
+              <Button
+                variant="ghost"
+                size="icon"
+                icon={<FaAmbulance size={14} />}
+                onClick={() => setAssignRescue(row)}
+                className="text-cyan-700 hover:bg-cyan-50 hover:text-cyan-800"
+                title="Phân công cứu hộ"
+                aria-label="Phân công cứu hộ"
+              />
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -520,6 +546,27 @@ export default function Reports() {
                 ))}
               </FormField>
             </div>
+
+            {isCoordinator && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Phạm vi điều phối
+                </label>
+                <FormField
+                  as="select"
+                  value={scopeFilter}
+                  onChange={(e) => {
+                    setScopeFilter(e.target.value as ScopeFilter);
+                    setPage(0);
+                  }}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                >
+                  <option value="ALL">Tất cả phạm vi</option>
+                  <option value="IN_SCOPE">Thuộc quyền quản lý</option>
+                  <option value="OUT_OF_SCOPE">Ngoài phạm vi</option>
+                </FormField>
+              </div>
+            )}
           </div>
 
           {hasFilterActive && (

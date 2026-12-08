@@ -5,7 +5,6 @@ import {
   FaBoxes,
   FaCheckCircle,
   FaEdit,
-  FaExclamationTriangle,
   FaHandHoldingHeart,
   FaTimesCircle,
   FaTruck,
@@ -18,7 +17,7 @@ import DetailList, { DetailItem } from "@/components/ui/common/DetailList";
 import AllocateInventoryModal from "@/components/admin/AllocateInventoryModal";
 import RejectTeamModal from "@/components/admin/RejectTeamModal";
 import { formatDateTime } from "@/helpers/dateHelper";
-import { approveTeam, disbandTeam, getTeamById } from "@/services/campaignTeam";
+import { approveTeam, getTeamById } from "@/services/campaignTeam";
 import { getTeamInventories } from "@/services/inventory";
 import { itemUnitLabels } from "@/types/item";
 import {
@@ -28,12 +27,14 @@ import {
   type TeamResponse,
 } from "@/types/rescueTeam";
 import Button from "@/components/ui/common/Button";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 
 interface RescueTeamDetailModalProps {
   open: boolean;
   onClose: () => void;
   teamId: string | null;
   onEdit?: (team: TeamResponse) => void;
+  canAllocateInScope?: boolean;
 }
 
 export default function RescueTeamDetailModal({
@@ -41,7 +42,9 @@ export default function RescueTeamDetailModal({
   onClose,
   teamId,
   onEdit,
+  canAllocateInScope = true,
 }: RescueTeamDetailModalProps) {
+  const { isAdmin } = useCoordinatorZones();
   const queryClient = useQueryClient();
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [allocateModalOpen, setAllocateModalOpen] = useState(false);
@@ -91,40 +94,9 @@ export default function RescueTeamDetailModal({
     },
   });
 
-  // Disband mutation
-  const disbandMutation = useMutation({
-    mutationFn: () => {
-      if (!teamId) throw new Error("Missing teamId");
-      return disbandTeam(teamId);
-    },
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["rescue-teams"] });
-      queryClient.invalidateQueries({ queryKey: ["rescue-team-detail", teamId] });
-      toast.success(`Đã giải tán đội cứu hộ "${res.teamName}"!`);
-      refetch();
-    },
-    onError: (err: any) => {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Có lỗi xảy ra khi giải tán đội";
-      toast.error(msg);
-    },
-  });
-
   const getVehicleLabel = (val: string) => {
     const found = COMMON_RESCUE_VEHICLES.find((v) => v.value === val);
     return found ? found.label : val;
-  };
-
-  const handleDisbandConfirm = () => {
-    if (
-      window.confirm(
-        `Bạn có chắc chắn muốn giải tán đội cứu hộ "${team?.teamName}"? Hành động này sẽ chuyển trạng thái đội sang Đã giải tán.`
-      )
-    ) {
-      disbandMutation.mutate();
-    }
   };
 
   return (
@@ -168,7 +140,18 @@ export default function RescueTeamDetailModal({
                 ) : null}
               </DetailItem>
 
-              <DetailItem label="Tên đội cứu hộ" value={team.teamName} />
+              <DetailItem label="Tên đội cứu hộ" emptyText="Chưa có tên">
+                <div className="flex items-center gap-2.5">
+                  <AppImage
+                    src={team.imageUrl}
+                    alt={team.teamName}
+                    name={team.teamName}
+                    variant="avatar"
+                    size="sm"
+                  />
+                  <span className="font-semibold text-slate-900">{team.teamName}</span>
+                </div>
+              </DetailItem>
 
               <DetailItem
                 label="Đội trưởng phụ trách"
@@ -260,7 +243,7 @@ export default function RescueTeamDetailModal({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-slate-400">Kho lưu động của đội</span>
-                  {team.approvalStatus === "APPROVED" && team.status !== "DISBANDED" && (
+                  {canAllocateInScope && team.approvalStatus === "APPROVED" && team.status !== "DISBANDED" && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -318,7 +301,7 @@ export default function RescueTeamDetailModal({
             {/* Modal Actions */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div className="flex items-center gap-2">
-                {team.approvalStatus === "PENDING" && (
+                {isAdmin && team.approvalStatus === "PENDING" && (
                   <>
                     <Button
                       type="button"
@@ -342,20 +325,6 @@ export default function RescueTeamDetailModal({
                       Từ chối
                     </Button>
                   </>
-                )}
-
-                {team.approvalStatus === "APPROVED" && team.status !== "DISBANDED" && (
-                  <Button
-                    variant="primary"
-                    type="button"
-                    size="sm"
-                    className="bg-amber-600 hover:bg-amber-700"
-                    icon={<FaExclamationTriangle size={12} />}
-                    disabled={disbandMutation.isPending}
-                    onClick={handleDisbandConfirm}
-                  >
-                    {disbandMutation.isPending ? "Đang giải tán..." : "Giải tán đội"}
-                  </Button>
                 )}
               </div>
 

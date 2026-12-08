@@ -28,6 +28,7 @@ import type {
   SafePointType,
 } from "@/types/mapPoint";
 import FormField from "@/components/ui/common/FormField";
+import WarehouseInventorySection from "@/components/admin/WarehouseInventorySection";
 
 interface EditStrategicPointModalProps {
   open: boolean;
@@ -249,7 +250,7 @@ export default function EditStrategicPointModal({
     <Modal
       open={open}
       onClose={onClose}
-      size="lg"
+      size={point.pointType === "WARE_HOUSE" ? "2xl" : "lg"}
       title={getModalTitle()}
       subtitle="Cập nhật các thông số quản trị và tình trạng thực tế của điểm chiến lược."
     >
@@ -619,6 +620,15 @@ export default function EditStrategicPointModal({
             </Button>
           </div>
       </form>
+
+      {point.pointType === "WARE_HOUSE" && (
+        <div className="mt-5 border-t border-slate-200 pt-5">
+          <WarehouseInventorySection
+            warehouseId={point.id}
+            warehouseName={point.detail.name || "Kho cứu trợ"}
+          />
+        </div>
+      )}
     </Modal>
   );
 }

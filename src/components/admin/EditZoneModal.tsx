@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FaCheckCircle, FaMapMarkedAlt } from "react-icons/fa";
@@ -7,7 +7,7 @@ import Button from "@/components/ui/common/Button";
 import Modal from "@/components/ui/common/Modal";
 import MapPickerModal from "@/components/admin/MapPickerModal";
 import { updateLocation } from "@/services/location";
-import { getUserNames } from "@/services/user";
+import { getAllUsersPage } from "@/services/user";
 import type {
   LocationPageResponse,
   LocationStatus,
@@ -33,13 +33,18 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
   const [isActive, setIsActive] = useState(true);
   const [mapViewOpen, setMapViewOpen] = useState(false);
 
-  // Fetch users for manager dropdown
-  const { data: userOptions = [], isLoading: isLoadingUsers } = useQuery({
-    queryKey: ["user-names"],
-    queryFn: getUserNames,
+  // Fetch coordinator users for manager dropdown
+  const { data: usersPage, isLoading: isLoadingUsers } = useQuery({
+    queryKey: ["coordinator-user-options"],
+    queryFn: () => getAllUsersPage({ currentRoleInTeam: "COORDINATOR" }, 0, 100),
     staleTime: 5 * 60 * 1000,
     enabled: open,
   });
+
+  const userOptions = useMemo(
+    () => (usersPage?.content ?? []).filter((u) => !u.isDeleted),
+    [usersPage],
+  );
 
   // Sync state with incoming zone data
   useEffect(() => {
@@ -163,7 +168,7 @@ export default function EditZoneModal({ open, onClose, zone }: EditZoneModalProp
                 <option value="">-- Chưa gán quản trị viên --</option>
                 {userOptions.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name}
+                    {u.fullName} ({u.phone})
                   </option>
                 ))}
                 {userId && !userOptions.some((u) => u.id === userId) && (

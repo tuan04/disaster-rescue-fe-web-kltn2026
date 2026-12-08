@@ -104,6 +104,7 @@ export interface BaseMapPointRes {
   priority: string;
   subType: string;
   status: string;
+  locationId?: string | null;
 }
 
 export interface HazardMapPointRes extends BaseMapPointRes {
@@ -177,6 +178,7 @@ interface BaseMapPointDetailRes {
   longitude: number;
   address: string;
   createdAt: string;
+  locationId?: string | null;
 }
 
 export type MapPointDetailRes =

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useCoordinatorZones, type ScopeFilter } from "@/hooks/useCoordinatorZones";
 import {
   FaEdit,
   FaExclamationTriangle,
@@ -24,7 +25,6 @@ import StrategicPointDetailModal, {
 } from "@/components/admin/StrategicPointDetailModal";
 import {
   hazardTypeLabel,
-  pointTypeLabel,
   safePointTypeLabel,
 } from "@/contants/mapPointLables";
 import { getStrategicPoints } from "@/services/dispatch";
@@ -118,6 +118,20 @@ export default function StrategicPoints() {
   const [selectedPoint, setSelectedPoint] = useState<StrategicPointRow | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editPoint, setEditPoint] = useState<MapPointDetailRes | null>(null);
+  const { isCoordinator, myLocationIds, canManageInScope } = useCoordinatorZones();
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("IN_SCOPE");
+
+  const effectiveFilter = useMemo<StrategicPointsFilterRequest>(() => {
+    if (
+      isCoordinator &&
+      scopeFilter === "IN_SCOPE" &&
+      myLocationIds.length === 1 &&
+      !filter.locationId
+    ) {
+      return { ...filter, locationId: myLocationIds[0] };
+    }
+    return filter;
+  }, [filter, isCoordinator, myLocationIds, scopeFilter]);
 
   // Fetch locations for filter dropdown
   const { data: locations = [] } = useQuery({
@@ -135,15 +149,21 @@ export default function StrategicPoints() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["strategic-points", filter, page, size],
-    queryFn: () => getStrategicPoints(filter, page, size),
+    queryKey: ["strategic-points", effectiveFilter, page, size],
+    queryFn: () => getStrategicPoints(effectiveFilter, page, size),
   });
 
   const content = pageData?.content ?? [];
   const totalElements = pageData?.totalElements ?? 0;
   const totalPages = pageData?.totalPages ?? 1;
 
-  const rows: StrategicPointRow[] = content.map(mapDetailToRow);
+  const rows: StrategicPointRow[] = content
+    .filter((point) => {
+      if (!isCoordinator || scopeFilter === "ALL") return true;
+      const inScope = canManageInScope(point.locationId);
+      return scopeFilter === "IN_SCOPE" ? inScope : !inScope;
+    })
+    .map(mapDetailToRow);
 
   const handleResetFilter = () => {
     setFilter({
@@ -154,6 +174,7 @@ export default function StrategicPoints() {
       fromTime: "",
       toTime: "",
     });
+    setScopeFilter("IN_SCOPE");
     setPage(0);
   };
 
@@ -173,20 +194,21 @@ export default function StrategicPoints() {
               {getPointTypeIcon(record.pointType, subType)}
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-slate-900">{record.name}</span>
-            {(record.raw.pointType === "WARE_HOUSE" || record.raw.pointType === "SAFE_ZONE" || record.raw.pointType === "HAZARD") && (
-              <div className="mt-1 text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
-            )}
                 {record.subTypeLabel && (
                   <Tag tone="default">
                     {record.subTypeLabel}
                   </Tag>
                 )}
               </div>
-              <span className="text-xs text-slate-400">
-                {pointTypeLabel[record.pointType] || record.pointType}
-              </span>
+              {(record.raw.pointType === "WARE_HOUSE" ||
+                record.raw.pointType === "SAFE_ZONE" ||
+                record.raw.pointType === "HAZARD") && (
+                <div className="mt-0.5 text-xs text-slate-500 select-all">
+                  {record.raw.detail.code || "Chưa có mã"}
+                </div>
+              )}
             </div>
           </div>
         );
@@ -275,7 +297,7 @@ export default function StrategicPoints() {
               aria-label="Xem chi tiết"
             />
           )}
-          {record.raw.pointType !== "SOS" && (
+          {record.raw.pointType !== "SOS" && canManageInScope(record.raw.locationId) && (
             <Button
               variant="ghost"
               size="icon"
@@ -371,6 +393,27 @@ export default function StrategicPoints() {
               </FormField>
             </div>
 
+            {isCoordinator && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Phạm vi điều phối
+                </label>
+                <FormField
+                  as="select"
+                  value={scopeFilter}
+                  onChange={(e) => {
+                    setScopeFilter(e.target.value as ScopeFilter);
+                    setPage(0);
+                  }}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                >
+                  <option value="ALL">Tất cả phạm vi</option>
+                  <option value="IN_SCOPE">Thuộc quyền quản lý</option>
+                  <option value="OUT_OF_SCOPE">Ngoài phạm vi</option>
+                </FormField>
+              </div>
+            )}
+
             {/* Filter: safePointType (if SAFE_ZONE or ALL) */}
             {(!filter.pointType || filter.pointType === "ALL" || filter.pointType === "SAFE_ZONE") && (
               <div>
@@ -457,7 +500,8 @@ export default function StrategicPoints() {
             filter.safePointType ||
             filter.hazardType ||
             filter.fromTime ||
-            filter.toTime) && (
+            filter.toTime ||
+            (isCoordinator && scopeFilter !== "IN_SCOPE")) && (
             <div className="flex justify-end">
               <Button
                 variant="unstyled"

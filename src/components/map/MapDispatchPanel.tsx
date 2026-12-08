@@ -104,25 +104,39 @@ export default function MapDispatchPanel({ point, locations, onClose, onOverlayC
     <p className="whitespace-pre-wrap break-words text-sm">{point.detail.content || "Chưa có mô tả"}</p>
     <p className="mt-2 text-sm text-slate-500">{point.address || "Chưa có địa chỉ"}</p>
     <p className="mt-1 text-xs text-slate-500">Gửi: {point.createdAt.replace("T", " ")}</p>
-    {point.detail.reporterPhone && <a href={`tel:${point.detail.reporterPhone}`} className="my-2 inline-block text-sm font-semibold text-teal-700">Gọi {point.detail.reporterPhone}</a>}
+    {point.detail.reporterPhone && <a href={`tel:${point.detail.reporterPhone}`} className="my-2 inline-block text-sm font-semibold text-cyan-700">Gọi {point.detail.reporterPhone}</a>}
     {assignments.isPending && <p role="status" className="py-3 text-sm">Đang kiểm tra phân công…</p>}
     {assignments.isError && <p role="alert" className="py-3 text-sm text-red-700">Không kiểm tra được phân công. <Button variant="unstyled" onClick={() => { void assignments.refetch(); }} className="underline">Thử lại</Button></p>}
-    {assigned.map(item => <p key={item.id} className="my-2 rounded-lg bg-teal-50 p-2 text-sm">{item.assignedTeamName} · {item.status === "ASSIGNED" ? "Chờ tiếp nhận" : "Đã tiếp nhận"}</p>)}
+    {assigned.map(item => <p key={item.id} className="my-2 rounded-lg bg-cyan-50 p-2 text-sm">{item.assignedTeamName} · {item.status === "ASSIGNED" ? "Chờ tiếp nhận" : "Đã tiếp nhận"}</p>)}
     {!validLocation && <p className="my-2 text-sm text-amber-700">Yêu cầu chưa có tọa độ hợp lệ.</p>}
     {canAssign && <>
-      <div className="my-3 flex items-center gap-2"><label className="text-sm">Bán kính <FormField as="select" disabled={mutation.isPending} value={radius} onChange={event => { setRadius(Number(event.target.value)); setSelected([]); }} className="rounded border border-slate-200 p-2">{[3000, 5000, 10000, 20000, 50000].map(value => <option key={value} value={value}>{value / 1000} km</option>)}</FormField></label>
-        <Button variant="primary" className="bg-teal-700 hover:bg-teal-800" disabled={mutation.isPending || nearby.isFetching} onClick={() => { setSearching(true); if (searching) void nearby.refetch(); }}>Tìm đội gần</Button></div>
+      <div className="my-3 flex items-center gap-2">
+        <label htmlFor="dispatch-radius" className="shrink-0 text-sm font-medium text-slate-700">Bán kính</label>
+        <FormField
+          id="dispatch-radius"
+          as="select"
+          fieldSize="sm"
+          disabled={mutation.isPending}
+          value={radius}
+          onChange={event => { setRadius(Number(event.target.value)); setSelected([]); }}
+          containerClassName="flex-1"
+          className="h-9 w-full rounded border border-slate-200 bg-white px-2.5 text-sm"
+        >
+          {[3000, 5000, 10000, 20000, 50000].map(value => <option key={value} value={value}>{value / 1000} km</option>)}
+        </FormField>
+        <Button variant="primary" className="h-9 shrink-0" disabled={mutation.isPending || nearby.isFetching} onClick={() => { setSearching(true); if (searching) void nearby.refetch(); }}>Tìm đội gần</Button>
+      </div>
       {searching && <>
         <p className="mb-2 text-xs text-slate-500">Chọn đội bên dưới hoặc bấm điểm đội trên bản đồ. Bán kính theo đường thẳng, không phải tuyến di chuyển.</p>
         {nearby.isFetching ? <p role="status" className="py-3 text-sm">Đang tìm đội…</p> : nearby.isError ? <p role="alert" className="py-3 text-sm text-red-700">Không tải được đội. Bấm “Tìm đội gần” để thử lại.</p> : !teams.length ? <p className="py-3 text-sm text-slate-500">Không có đội sẵn sàng trong phạm vi. Thử mở rộng bán kính.</p> : teams.map(team => {
           const location = locations.find(item => item.leaderId === team.leaderId);
-          return <label key={team.id} className={`mb-2 flex cursor-pointer gap-2 rounded-xl border p-3 ${selected.includes(team.id) ? "border-teal-500 bg-teal-50" : "border-slate-200"}`}>
+          return <label key={team.id} className={`mb-2 flex cursor-pointer gap-2 rounded-xl border p-3 ${selected.includes(team.id) ? "border-secondary bg-secondary/10" : "border-slate-200"}`}>
             <input type="checkbox" checked={selected.includes(team.id)} disabled={mutation.isPending} onChange={() => toggleTeam(team.id)} />
             <span className="min-w-0 text-sm"><strong>{team.teamName}</strong><span className="block text-xs text-slate-500">{team.totalParticipants ?? 0} thành viên · {team.vehicles?.join(", ") || "Chưa rõ phương tiện"}</span><span className="block text-xs text-slate-500">{team.leaderPhone || "Chưa có số điện thoại"}</span><span className="block text-xs text-slate-500">{location ? `Vị trí cập nhật: ${location.recordedAt?.replace("T", " ") || "Chưa rõ"}` : "Chưa có vị trí để hiển thị trên bản đồ"}</span></span>
           </label>;
         })}
         <label className="mt-3 block text-sm font-medium">Ghi chú điều phối<FormField as="textarea" disabled={mutation.isPending} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-200 p-2" /></label>
-        <Button variant="primary" className="mt-3 w-full bg-teal-700 hover:bg-teal-800" disabled={!selectedTeams.length || !note.trim() || mutation.isPending || nearby.isFetching || nearby.isError} onClick={() => mutation.mutate()}>{mutation.isPending ? "Đang phân công…" : `Xác nhận phân công ${selectedTeams.length} đội`}</Button>
+        <Button variant="primary" className="mt-3 w-full" disabled={!selectedTeams.length || !note.trim() || mutation.isPending || nearby.isFetching || nearby.isError} onClick={() => mutation.mutate()}>{mutation.isPending ? "Đang phân công…" : `Xác nhận phân công ${selectedTeams.length} đội`}</Button>
       </>}
     </>}
   </aside>;

@@ -11,6 +11,55 @@ import { getDeviceId } from '@/utils/deviceId';
 
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL ?? '';
 
+export class ApiError extends Error {
+  status?: number;
+  code?: string;
+  details?: Record<string, string>;
+  data?: unknown;
+  response?: AxiosError['response'];
+
+  constructor(
+    message: string,
+    status?: number,
+    code?: string,
+    details?: Record<string, string>,
+    data?: unknown,
+    response?: AxiosError['response'],
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.data = data;
+    this.response = response;
+  }
+}
+
+const toApiError = (error: unknown): ApiError => {
+  if (error instanceof ApiError) return error;
+  if (axios.isAxiosError(error)) {
+    if (error.code === 'ECONNABORTED') {
+      return new ApiError('Máy chủ phản hồi quá lâu', 408, 'TIMEOUT');
+    }
+    if (error.response) {
+      const errorData = error.response.data as { message?: string; code?: string; details?: Record<string, string> } | undefined;
+      return new ApiError(
+        errorData?.message || 'Đã xảy ra lỗi hệ thống',
+        error.response.status,
+        errorData?.code,
+        errorData?.details,
+        errorData,
+        error.response,
+      );
+    }
+    if (error.request) {
+      return new ApiError('Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng.', 0, 'NETWORK_ERROR');
+    }
+  }
+  return new ApiError(error instanceof Error ? error.message : 'Đã xảy ra lỗi', 500, 'UNKNOWN_ERROR');
+};
+
 // -------------------------------------------------------------
 // 1) Khởi tạo Axios Instance chính và Refresh Client riêng biệt
 // -------------------------------------------------------------
@@ -124,7 +173,7 @@ axiosClient.interceptors.request.use(
 );
 
 // -------------------------------------------------------------
-// 4) Response Interceptor: Tự động refresh token khi 401
+// 4) Response Interceptor: Tự động refresh token khi 401 & chuẩn hóa ApiError
 // -------------------------------------------------------------
 axiosClient.interceptors.response.use(
   (response) => response,
@@ -132,7 +181,7 @@ axiosClient.interceptors.response.use(
     const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
     if (!originalRequest || !error.response) {
-      return Promise.reject(error);
+      return Promise.reject(toApiError(error));
     }
 
     const endpoint = originalRequest.url ?? '';
@@ -144,7 +193,7 @@ axiosClient.interceptors.response.use(
 
     if (error.response.status === 401 && !isExcludedFromRefresh) {
       if (originalRequest._retry) {
-        return Promise.reject(error);
+        return Promise.reject(toApiError(error));
       }
       originalRequest._retry = true;
 
@@ -158,7 +207,7 @@ axiosClient.interceptors.response.use(
               }
               resolve(axiosClient.request(originalRequest));
             },
-            reject: (err) => reject(err),
+            reject: (err) => reject(toApiError(err)),
           });
         });
       }
@@ -176,13 +225,15 @@ axiosClient.interceptors.response.use(
         return axiosClient.request(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        return Promise.reject(refreshError);
+        return Promise.reject(
+          new ApiError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401, 'SESSION_EXPIRED'),
+        );
       } finally {
         isRefreshing = false;
       }
     }
 
-    return Promise.reject(error);
+    return Promise.reject(toApiError(error));
   },
 );
 

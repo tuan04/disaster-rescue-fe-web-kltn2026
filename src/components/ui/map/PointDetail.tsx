@@ -15,6 +15,7 @@ import Button from "@/components/ui/common/Button";
 import Tag, { type TagTone } from "@/components/ui/common/Tag";
 import { resolveHazardReport, voteHazardResolved } from "@/services/dispatch";
 import type { RootState } from "@/store/store";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 
 interface PointDetailProps {
   point: MapPointDetailRes | null;
@@ -40,8 +41,11 @@ export default function PointDetail({
 }: PointDetailProps) {
   const queryClient = useQueryClient();
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const { isCoordinator, canManageInScope } = useCoordinatorZones();
   const canManageHazard =
-    isAuthenticated && (user?.role === "ADMIN" || user?.role === "COORDINATOR");
+    isAuthenticated &&
+    (user?.role === "ADMIN" || user?.role === "COORDINATOR") &&
+    canManageInScope(point?.locationId);
   const [voteFeedback, setVoteFeedback] = useState<{
     text: string;
     isError?: boolean;
@@ -222,6 +226,10 @@ export default function PointDetail({
                       ? "Đang cập nhật..."
                       : "Đánh dấu đã khắc phục"}
                   </Button>
+                ) : isCoordinator ? (
+                  <p className="text-[11px] font-medium text-slate-500">
+                    Điểm này nằm ngoài phạm vi điều phối của bạn (chỉ xem).
+                  </p>
                 ) : (
                   <Button
                     type="button"

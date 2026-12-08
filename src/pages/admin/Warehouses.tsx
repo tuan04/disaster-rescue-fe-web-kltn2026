@@ -23,6 +23,7 @@ import StrategicPointDetailModal, {
 } from "@/components/admin/StrategicPointDetailModal";
 import { getStrategicPoints } from "@/services/dispatch";
 import { getAllLocations } from "@/services/location";
+import { useCoordinatorZones, type ScopeFilter } from "@/hooks/useCoordinatorZones";
 import type {
   MapPointDetailRes,
   StrategicPointsFilterRequest,
@@ -50,6 +51,20 @@ export default function Warehouses() {
   const [selectedPoint, setSelectedPoint] = useState<StrategicPointRow | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editPoint, setEditPoint] = useState<MapPointDetailRes | null>(null);
+  const { isAdmin, isCoordinator, myLocationIds, canManageInScope } = useCoordinatorZones();
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("IN_SCOPE");
+
+  const effectiveFilter = useMemo<StrategicPointsFilterRequest>(() => {
+    if (
+      isCoordinator &&
+      scopeFilter === "IN_SCOPE" &&
+      myLocationIds.length === 1 &&
+      !filter.locationId
+    ) {
+      return { ...filter, locationId: myLocationIds[0] };
+    }
+    return filter;
+  }, [filter, isCoordinator, myLocationIds, scopeFilter]);
 
   // Fetch locations for filter
   const { data: locations = [] } = useQuery({
@@ -65,8 +80,8 @@ export default function Warehouses() {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ["admin-warehouses", filter, page, size],
-    queryFn: () => getStrategicPoints(filter, page, size),
+    queryKey: ["admin-warehouses", effectiveFilter, page, size],
+    queryFn: () => getStrategicPoints(effectiveFilter, page, size),
   });
 
   const content = pageData?.content ?? [];
@@ -75,7 +90,13 @@ export default function Warehouses() {
 
   // Map to table rows
   const rows: StrategicPointRow[] = useMemo(() => {
-    return content.map((point) => {
+    return content
+      .filter((point) => {
+        if (!isCoordinator || scopeFilter === "ALL") return true;
+        const inScope = canManageInScope(point.locationId);
+        return scopeFilter === "IN_SCOPE" ? inScope : !inScope;
+      })
+      .map((point) => {
       const name = point.pointType === "WARE_HOUSE" ? point.detail.name || "Kho cứu trợ" : "Kho cứu trợ";
       const phone = point.pointType === "WARE_HOUSE" ? point.detail.managerPhone || "-" : "-";
       const isActive = point.pointType === "WARE_HOUSE" ? point.detail.isActive : true;
@@ -93,7 +114,7 @@ export default function Warehouses() {
         raw: point,
       };
     });
-  }, [content]);
+  }, [content, isCoordinator, scopeFilter, canManageInScope]);
 
   const columns: DataTableColumn<StrategicPointRow>[] = [
     {
@@ -160,7 +181,7 @@ export default function Warehouses() {
           showView={true}
           viewLabel="Xem tồn kho"
           onView={() => setSelectedPoint(record)}
-          showEdit={true}
+          showEdit={canManageInScope(record.raw.locationId)}
           editLabel="Chỉnh sửa"
           onEdit={() => setEditPoint(record.raw)}
           showDelete={false}
@@ -177,14 +198,16 @@ export default function Warehouses() {
         subtitle="Danh sách các Điểm tiếp nhận & phân phối dã chiến (FDP), nhập hàng và quản lý tồn kho vật tư cứu trợ."
         actions={
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<FaBoxes size={12} />}
-              onClick={() => navigate("/admin/items")}
-            >
-              Danh mục vật tư
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<FaBoxes size={12} />}
+                onClick={() => navigate("/admin/items")}
+              >
+                Danh mục vật tư
+              </Button>
+            )}
 
             <Button
               variant="outline"
@@ -232,20 +255,42 @@ export default function Warehouses() {
                 ))}
               </FormField>
             </div>
+
+            {isCoordinator && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Phạm vi điều phối
+                </label>
+                <FormField
+                  as="select"
+                  value={scopeFilter}
+                  onChange={(e) => {
+                    setScopeFilter(e.target.value as ScopeFilter);
+                    setPage(0);
+                  }}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition-colors focus:border-cyan-600 focus:ring-1 focus:ring-cyan-600"
+                >
+                  <option value="ALL">Tất cả phạm vi</option>
+                  <option value="IN_SCOPE">Thuộc quyền quản lý</option>
+                  <option value="OUT_OF_SCOPE">Ngoài phạm vi</option>
+                </FormField>
+              </div>
+            )}
           </div>
 
-          {filter.locationId && (
+          {(filter.locationId || (isCoordinator && scopeFilter !== "IN_SCOPE")) && (
             <div className="flex justify-end">
               <Button
                 variant="unstyled"
                 type="button"
                 onClick={() => {
                   setFilter((p) => ({ ...p, locationId: undefined }));
+                  setScopeFilter("IN_SCOPE");
                   setPage(0);
                 }}
                 className="text-xs font-medium text-rose-600 hover:underline"
               >
-                Xóa bộ lọc khu vực
+                Xóa bộ lọc
               </Button>
             </div>
           )}

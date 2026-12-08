@@ -1,3 +1,5 @@
+import type { RootState } from "@/store/store";
+import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 import {
   FaBoxes,
@@ -19,19 +21,24 @@ type SidebarProps = {
 
 const navItems = [
   { key: "dashboard", label: "Tổng quan", path: "/admin", icon: FaTachometerAlt, end: true },
-  { key: "social-feeds", label: "Tin mạng xã hội", path: "/admin/social-feeds", icon: FaRss },
-  { key: "zones", label: "Quản lý khu vực", path: "/admin/zones", icon: FaLayerGroup },
+  { key: "social-feeds", label: "Tin mạng xã hội", path: "/admin/social-feeds", icon: FaRss, adminOnly: true },
+  { key: "zones", label: "Quản lý khu vực", path: "/admin/zones", icon: FaLayerGroup, adminOnly: true },
   { key: "strategic-points", label: "Điểm chiến lược", path: "/admin/strategic-points", icon: FaMapMarkedAlt },
   { key: "warehouses", label: "Quản lý kho cứu trợ", path: "/admin/warehouses", icon: FaWarehouse },
-  { key: "items", label: "Danh mục vật tư", path: "/admin/items", icon: FaBoxes },
-  { key: "campaigns", label: "Quản lý chiến dịch", path: "/admin/campaigns", icon: FaFlag },
+  { key: "items", label: "Danh mục vật tư", path: "/admin/items", icon: FaBoxes, adminOnly: true },
+  { key: "campaigns", label: "Quản lý chiến dịch", path: "/admin/campaigns", icon: FaFlag, adminOnly: true },
   { key: "rescue-teams", label: "Quản lý đội cứu hộ", path: "/admin/rescue-teams", icon: FaHandsHelping },
-  { key: "users", label: "Quản lý người dùng", path: "/admin/users", icon: FaUsers },
+  { key: "users", label: "Quản lý người dùng", path: "/admin/users", icon: FaUsers, adminOnly: true },
   { key: "reports", label: "Yêu cầu cứu hộ SOS", path: "/admin/reports", icon: FaFileAlt },
   { key: "home", label: "Về trang chủ", path: "/", icon: FaHome },
 ];
 
 export default function Sidebar({ collapsed }: SidebarProps) {
+  const userRole = useSelector((state: RootState) => state.auth.user?.role);
+  const visibleNavItems = navItems.filter(
+    (item) => !item.adminOnly || userRole === "ADMIN",
+  );
+
   return (
     <aside
       className={`flex h-full shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#171d2f] via-[#1a253b] to-[#1e3247] text-white transition-all duration-200 ${
@@ -45,7 +52,7 @@ export default function Sidebar({ collapsed }: SidebarProps) {
       </div>
 
       <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto py-2">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
 
           return (

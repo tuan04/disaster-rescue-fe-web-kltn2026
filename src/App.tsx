@@ -105,16 +105,51 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: withSuspense(<Dashboard />) },
-      { path: 'users', element: withSuspense(<Users />) },
+      {
+        path: 'users',
+        element: (
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            {withSuspense(<Users />)}
+          </ProtectedRoute>
+        ),
+      },
       { path: 'reports', element: withSuspense(<Reports />) },
       { path: 'sos-requests', element: withSuspense(<Reports />) },
       { path: 'strategic-points', element: withSuspense(<StrategicPoints />) },
       { path: 'warehouses', element: withSuspense(<Warehouses />) },
-      { path: 'items', element: withSuspense(<Items />) },
+      {
+        path: 'items',
+        element: (
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            {withSuspense(<Items />)}
+          </ProtectedRoute>
+        ),
+      },
       { path: 'rescue-teams', element: withSuspense(<RescueTeams />) },
-      { path: 'campaigns', element: withSuspense(<Campaigns />) },
-      { path: 'zones', element: withSuspense(<ZoneManagement />) },
-      { path: 'social-feeds', element: withSuspense(<SocialFeeds />) },
+      {
+        path: 'campaigns',
+        element: (
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            {withSuspense(<Campaigns />)}
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'zones',
+        element: (
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            {withSuspense(<ZoneManagement />)}
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'social-feeds',
+        element: (
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            {withSuspense(<SocialFeeds />)}
+          </ProtectedRoute>
+        ),
+      },
     ],
   },
   {

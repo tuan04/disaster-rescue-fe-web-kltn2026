@@ -28,6 +28,7 @@ import type {
   PointType,
 } from "@/types/mapPoint";
 import Button from "@/components/ui/common/Button";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 
 export interface StrategicPointRow {
   key: string;
@@ -78,6 +79,10 @@ export default function StrategicPointDetailModal({
   onEdit,
 }: StrategicPointDetailModalProps) {
   const [mapViewOpen, setMapViewOpen] = useState(false);
+  const { canManageInScope } = useCoordinatorZones();
+  const canEditPoint = Boolean(
+    onEdit && point && point.raw.pointType !== "SOS" && canManageInScope(point.raw.locationId),
+  );
 
   const handleEdit = () => {
     if (!point) return;
@@ -241,6 +246,7 @@ export default function StrategicPointDetailModal({
             <WarehouseInventorySection
               warehouseId={point.id}
               warehouseName={point.name}
+              readOnly
             />
           )}
 
@@ -267,7 +273,7 @@ export default function StrategicPointDetailModal({
             )}
 
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
-            {point.raw.pointType !== "SOS" && (
+            {canEditPoint && (
               <Button
                 variant="primary"
                 size="sm"

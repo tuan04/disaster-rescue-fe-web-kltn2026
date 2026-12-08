@@ -21,6 +21,7 @@ import { formatDateTime } from "@/helpers/dateHelper";
 import { getAssignmentsByRequestId } from "@/services/assignment";
 import type { EmergencyLevel, MapPointDetailRes, RequestSource } from "@/types/mapPoint";
 import Button from "@/components/ui/common/Button";
+import { useCoordinatorZones } from "@/hooks/useCoordinatorZones";
 
 export interface RescueRequestRow {
   key: string;
@@ -65,6 +66,10 @@ export default function RescueDetailModal({
   const [copied, setCopied] = useState(false);
   const [showAllAssignments, setShowAllAssignments] = useState(false);
   const [mapViewOpen, setMapViewOpen] = useState(false);
+  const { canManageInScope } = useCoordinatorZones();
+  const canAssignRescue = Boolean(
+    onAssign && rescue && canManageInScope(rescue.raw.locationId),
+  );
 
   useEffect(() => {
     if (!open) {
@@ -271,7 +276,7 @@ export default function RescueDetailModal({
           ) : displayedAssignments.length === 0 ? (
             <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
               <span>Chưa có đội cứu hộ nào được phân công cho yêu cầu này.</span>
-              {onAssign && (
+              {onAssign && canAssignRescue && (
                 <Button variant="unstyled"
                   type="button"
                   onClick={() => {
@@ -333,7 +338,7 @@ export default function RescueDetailModal({
           <Button variant="outline" onClick={onClose}>
             Đóng
           </Button>
-          {onAssign && (
+          {onAssign && canAssignRescue && (
             <Button
               variant="primary"
               icon={<FaAmbulance size={13} />}

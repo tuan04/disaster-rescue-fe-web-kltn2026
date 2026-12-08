@@ -308,7 +308,7 @@ export default function MapPickerModal({
             <Button
               variant="outline"
               size="sm"
-              className="border-teal-600 text-teal-700 hover:bg-teal-50"
+              className="border-secondary text-cyan-700 hover:bg-cyan-50"
               icon={<FaMapLocationDot size={12} />}
               onClick={() => setZoneFocusTrigger((c) => c + 1)}
               title="Quay lại khu vực điều phối của tôi"

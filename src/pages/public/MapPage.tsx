@@ -498,7 +498,7 @@ export default function MapPage() {
         {isCoordinator && myBounds && (
           <Button
             size="sm"
-            className="flex items-center gap-1.5 bg-teal-700 text-white shadow-lg hover:bg-teal-800"
+            className="flex items-center gap-1.5 bg-primary text-white shadow-lg hover:bg-primary/90"
             onClick={() => setZoneFocusTrigger((c) => c + 1)}
             aria-label="Quay lại khu vực điều phối của tôi"
           >

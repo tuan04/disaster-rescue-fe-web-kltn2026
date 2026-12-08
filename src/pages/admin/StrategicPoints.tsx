@@ -25,7 +25,6 @@ import StrategicPointDetailModal, {
 } from "@/components/admin/StrategicPointDetailModal";
 import {
   hazardTypeLabel,
-  pointTypeLabel,
   safePointTypeLabel,
 } from "@/contants/mapPointLables";
 import { getStrategicPoints } from "@/services/dispatch";
@@ -195,20 +194,21 @@ export default function StrategicPoints() {
               {getPointTypeIcon(record.pointType, subType)}
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-slate-900">{record.name}</span>
-            {(record.raw.pointType === "WARE_HOUSE" || record.raw.pointType === "SAFE_ZONE" || record.raw.pointType === "HAZARD") && (
-              <div className="mt-1 text-xs text-slate-500 select-all">{record.raw.detail.code || "Chưa có mã"}</div>
-            )}
                 {record.subTypeLabel && (
                   <Tag tone="default">
                     {record.subTypeLabel}
                   </Tag>
                 )}
               </div>
-              <span className="text-xs text-slate-400">
-                {pointTypeLabel[record.pointType] || record.pointType}
-              </span>
+              {(record.raw.pointType === "WARE_HOUSE" ||
+                record.raw.pointType === "SAFE_ZONE" ||
+                record.raw.pointType === "HAZARD") && (
+                <div className="mt-0.5 text-xs text-slate-500 select-all">
+                  {record.raw.detail.code || "Chưa có mã"}
+                </div>
+              )}
             </div>
           </div>
         );

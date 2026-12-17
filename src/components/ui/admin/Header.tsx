@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FaBell, FaSignOutAlt, FaUserCircle } from "react-icons/fa";
+import { FaBell, FaKey, FaSignOutAlt, FaUserCircle } from "react-icons/fa";
 import { FiSidebar } from "react-icons/fi";
 import AccountProfileModal from "@/components/admin/AccountProfileModal";
+import ChangePasswordModal from "@/components/admin/ChangePasswordModal";
 import NotificationModal from "@/components/admin/NotificationModal";
 import AppImage from "../common/AppImage";
 import Button from "../common/Button";
@@ -23,6 +24,7 @@ type HeaderProps = {
 export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
   const [accountOpen, setAccountOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [changePasswordModalOpen, setChangePasswordModalOpen] = useState(false);
   const [notificationModalOpen, setNotificationModalOpen] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -78,6 +80,14 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
       onClick: () => {
         setAccountOpen(false);
         setProfileModalOpen(true);
+      },
+    },
+    {
+      label: "Đổi mật khẩu",
+      icon: <FaKey />,
+      onClick: () => {
+        setAccountOpen(false);
+        setChangePasswordModalOpen(true);
       },
     },
     {
@@ -182,6 +192,11 @@ export default function Header({ collapsed, onToggleSidebar }: HeaderProps) {
         isLoading={isProfileLoading}
         isError={isProfileError}
         onRetry={() => refetchProfile()}
+      />
+
+      <ChangePasswordModal
+        open={changePasswordModalOpen}
+        onClose={() => setChangePasswordModalOpen(false)}
       />
     </>
   );

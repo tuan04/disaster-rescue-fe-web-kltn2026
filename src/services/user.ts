@@ -52,6 +52,22 @@ export const updateMyProfile = async (
   return response.data;
 };
 
+export interface ChangePasswordPayload {
+  oldPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}
+
+export const changeMyPassword = async (
+  payload: ChangePasswordPayload
+): Promise<string> => {
+  const response = await patch<ApiResponse<string>>(
+    "/v1/users/me/password",
+    payload
+  );
+  return response.data || response.message || "Đổi mật khẩu thành công";
+};
+
 export const uploadUserAvatar = async (
   file: File,
   userId?: string
